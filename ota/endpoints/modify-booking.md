@@ -2660,7 +2660,7 @@ curl -X POST \
   </pre>
 </details>
 
-Note that for paid bookings, the response will also contain links for downloading individual tickets (see [Download Tickets](download_tickets.md) for more information).
+Note that for paid bookings, the response will also contain links for downloading individual tickets (see [Download Tickets](download_tickets.md) for more information). In addition to this, for named passenger each ticket's `tpaextensions.couponProviderDetails` also carries the ticket QR code (`qrCodeData`) for each segment. See [Read booking](read_booking.md#coupon-provider-details) for further details.
 
 <details>
   <summary>Response Payload (paid booking)</summary>
@@ -4024,7 +4024,8 @@ The request consists of:
                         {
                             "coach": "006",
                             "providerTicketNumber": "1405467BA9202197",
-                            "seat": "139"
+                            "seat": "139",
+                            "qrCodeData": "06291125133000002CAA3F7A21405467BA9202197..."
                         }
                     ]
                 }
@@ -4095,7 +4096,7 @@ The request consists of:
 
 </details>
 
-In the case where the seat was successfully changed, the returned response will be the details of the booking with updated seat (and coach) number. The system will also send a ticket update notification.
+In the case where the seat was successfully changed, the returned response will be the details of the booking with the updated seat (and coach) number. The system will also send a ticket update notification. Note that since changing the seat re-issues the HHR ticket, so `couponProviderDetails[].providerTicketNumber` and `couponProviderDetails[].qrCodeData` in the response are the values of the new HHR ticket. Partners that build their own ticket confirmation from `qrCodeData` must replace the previous QR code with the new one. See [Read booking](read_booking.md#coupon-provider-details) for further details.
 
 ### Cancel segment
 

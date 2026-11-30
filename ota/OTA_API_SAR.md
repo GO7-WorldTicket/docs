@@ -25,6 +25,7 @@ title: The Title of Your Page
 
 | Change Description                                                                                         | Changed By              | Change Date |
 |------------------------------------------------------------------------------------------------------------|-------------------------|-------------|
+| [Return HHR ticket QR code (`qrCodeData`) in OTA responses](changelog.md#2026-11-30)                        | Duangtida Athakravi     | 2026-11-30  |
 | [Add penalty rules for OTA_AirBookRS, OTA_AirPriceRS](changelog.md#2026-09-01)                              | Duangtida Athakravi     | 2026-09-01  |
 | [Add penalty rules for OTA_AirBookRS, OTA_AirPriceRS](changelog.md#2026-07-31)                              | Thotsaphorn Phonlabutr  | 2026-07-31  |
 | [Correct change passenger name type](changelog.md#2026-06-28)                                              | Thotsaphorn Phonlabutr  | 2026-06-28  |
