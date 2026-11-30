@@ -1,6 +1,25 @@
 {% capture sar_document %}
 ## Changelog
 
+### 2026-11-30
+
+#### Return HHR ticket QR code in OTA responses
+- Added `qrCodeData` to each `couponProviderDetails` entry. It holds the QR code content issued by HHR for one passenger and segment, so partners can build their own ticket confirmation without downloading the ticket document.
+    - `OTA_AirBookRS` ([Read booking](endpoints/read_booking.html#coupon-provider-details), [Modify booking](endpoints/modify-booking.html)): `ticketing[].tpaExtensions.couponProviderDetails[].qrCodeData`
+    - `OTA_AirDemandTicketRS` ([Payment and Ticketing](endpoints/payment_and_ticketing.html#coupon-provider-details)): `ticketItemInfo[].passengerName.tpaextensions.couponProviderDetails[].qrCodeData`
+
+  ```json
+  "couponProviderDetails": [
+      {
+          "coach": "006",
+          "flightRefRPH": "1",
+          "providerTicketNumber": "092448F3E8985058",
+          "seat": "118",
+          "qrCodeData": "06291125133000002CAA3F7A2092448F3E8985058..."
+      }
+  ]
+  ```
+
 ### 2026-11-18
 
 #### Clarify SAR OTA integration guidance

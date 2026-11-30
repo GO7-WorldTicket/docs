@@ -24,6 +24,7 @@
 
 | Change Description                                                                                         | Changed By              | Change Date |
 |------------------------------------------------------------------------------------------------------------|-------------------------|-------------|
+| [Return HHR ticket QR code (`qrCodeData`) in OTA responses](changelog.html#2026-11-30) | Duangtida Athakravi | 2026-11-30 |
 | [Clarify SAR OTA integration guidance](changelog.html#clarify-sar-ota-integration-guidance) | Sittiwet Mahapratoom | 2026-11-18 |
 | [Correct supported booking modification types](changelog.html#2026-11-18) | Sittiwet Mahapratoom | 2026-11-18 |
 | [Added Change Passenger Info request and response examples and reorganized Modify booking navigation](changelog.html#2026-09-02) | Sittiwet Mahapratoom | 2026-09-02  |

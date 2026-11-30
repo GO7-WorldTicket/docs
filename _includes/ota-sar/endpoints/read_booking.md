@@ -71,7 +71,7 @@ curl -X POST \
 `OTA_AirBookRS` response contains:
 * **Itinerary**: segment information
 * **Traveler**: traveler information
-* **Ticketing**: ticket number, coupon status, ticket download URI etc
+* **Ticketing**: ticket number, coupon status, ticket download URI, HHR ticket details and ticket QR code etc
 
 > **NOTE / LIMITATION:** When a flight segment has been cancelled, no policy information will be returned for that segment.
 
@@ -451,6 +451,18 @@ curl -X POST \
           "comment": []
         },
         {
+          "personName": {
+            "namePrefix": [
+              "MR"
+            ],
+            "givenName": [
+              "AHMED"
+            ],
+            "middleName": [],
+            "surname": "ALI",
+            "nameSuffix": [],
+            "nameTitle": []
+          },
           "telephone": [],
           "email": [],
           "address": [],
@@ -466,7 +478,7 @@ curl -X POST \
           },
           "socialMediaInfo": [],
           "passengerTypeCode": "ADT",
-          "gender": "Unknown",
+          "gender": "Male",
           "comment": []
         },
         {
@@ -565,6 +577,16 @@ curl -X POST \
               "flightRefRPH": "1",
               "number": "1",
               "status": "O"
+            }
+          ],
+          /* couponProviderDetails is only present for paid bookings */
+          "couponProviderDetails": [
+            {
+              "coach": "006",
+              "flightRefRPH": "1",
+              "providerTicketNumber": "1055061429202077",
+              "seat": "116",
+              "qrCodeData": "06291125133000002CAA3F7A21055061429202077..."
             }
           ],
           "links": [
@@ -743,3 +765,17 @@ curl -X POST \
 }
   </code></pre>
 </details>
+
+#### Coupon Provider Details
+
+Coupon provider details contain the information about the HHR ticket for a given passenger and segment.
+
+| Field                                                         | Type   | Description |
+|---------------------------------------------------------------|--------|-------------|
+| `tpaExtensions.couponProviderDetails[].flightRefRPH`          | String | Reference to the flight segment of the coupon |
+| `tpaExtensions.couponProviderDetails[].providerTicketNumber`  | String | HHR ticket number of the coupon |
+| `tpaExtensions.couponProviderDetails[].coach`                 | String | Coach number |
+| `tpaExtensions.couponProviderDetails[].seat`                  | String | Seat number |
+| `tpaExtensions.couponProviderDetails[].qrCodeData`            | String | QR code content of the HHR ticket |
+
+Coupon provider details of a named passenger on a paid booking will contain `qrCodeData`, the QR code content issued by HHR for that passenger and segment (one QR code per ticket coupon). Partners can render this value as a QR code, together with the booking and journey information, to build their own ticket confirmation without downloading the ticket document.

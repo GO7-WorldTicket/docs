@@ -215,7 +215,7 @@ curl -X POST \
   </pre>
 </details>
 
-Note that for bookings with named passengers, the response will also contain download links for tickets in the booking  (see [Download Tickets](download_tickets.html) for more information).
+Note that for bookings with named passengers, the response will also contain download links for tickets in the booking (see [Download Tickets](download_tickets.html) for more information).
 
 <details>
   <summary>Response Payload (named passengers)</summary>
@@ -257,6 +257,22 @@ Note that for bookings with named passengers, the response will also contain dow
                   "href" : "https://test-api.worldticket.net/sms-gateway-service/tickets/confirmation/QN6HQV/download/passenger-segment?firstName=JENNIFER&lastName=STEWART&departure=DMX&arrival=MKX",
                   "rel" : "downloadTicket"
                 }
+              ],
+              "couponProviderDetails": [
+                {
+                  "coach": "006",
+                  "flightRefRPH": "1",
+                  "providerTicketNumber": "092448F3E8985058",
+                  "seat": "118",
+                  "qrCodeData": "06291125133000002CAA3F7A2092448F3E8985058..."
+                },
+                {
+                  "coach": "006",
+                  "flightRefRPH": "2",
+                  "providerTicketNumber": "09244843A8985061",
+                  "seat": "114",
+                  "qrCodeData": "06291125133000002CAA3F7A209244843A8985061..."
+                }
               ]
             }
           },
@@ -291,6 +307,22 @@ Note that for bookings with named passengers, the response will also contain dow
                 {
                   "href" : "https://test-api.worldticket.net/sms-gateway-service/tickets/confirmation/QN6HQV/download/passenger-segment?firstName=MARY&lastName=THOMSON&departure=DMX&arrival=MKX",
                   "rel" : "downloadTicket"
+                }
+              ],
+              "couponProviderDetails": [
+                {
+                  "coach": "006",
+                  "flightRefRPH": "1",
+                  "providerTicketNumber": "09244812C8985059",
+                  "seat": "119",
+                  "qrCodeData": "06291125133000002CAA3F7A209244812C8985059..."
+                },
+                {
+                  "coach": "006",
+                  "flightRefRPH": "2",
+                  "providerTicketNumber": "09244867D8985062",
+                  "seat": "115",
+                  "qrCodeData": "06291125133000002CAA3F7A209244867D8985062..."
                 }
               ]
             }
@@ -327,6 +359,22 @@ Note that for bookings with named passengers, the response will also contain dow
                   "href" : "https://test-api.worldticket.net/sms-gateway-service/tickets/confirmation/QN6HQV/download/passenger-segment?firstName=ELIZABETH&lastName=ROBERTSON&departure=DMX&arrival=MKX",
                   "rel" : "downloadTicket"
                 }
+              ],
+              "couponProviderDetails": [
+                {
+                  "coach": "006",
+                  "flightRefRPH": "1",
+                  "providerTicketNumber": "09244823E8985060",
+                  "seat": "120",
+                  "qrCodeData": "06291125133000002CAA3F7A209244823E8985060..."
+                },
+                {
+                  "coach": "006",
+                  "flightRefRPH": "2",
+                  "providerTicketNumber": "09244878F8985063",
+                  "seat": "116",
+                  "qrCodeData": "06291125133000002CAA3F7A209244878F8985063..."
+                }
               ]
             }
           },
@@ -361,6 +409,22 @@ Note that for bookings with named passengers, the response will also contain dow
                 {
                   "href" : "https://test-api.worldticket.net/sms-gateway-service/tickets/confirmation/QN6HQV/download/passenger-segment?firstName=PATRICIA&lastName=ANDERSON&departure=DMX&arrival=MKX",
                   "rel" : "downloadTicket"
+                }
+              ],
+              "couponProviderDetails": [
+                {
+                  "coach": "006",
+                  "flightRefRPH": "1",
+                  "providerTicketNumber": "09244834A8985064",
+                  "seat": "121",
+                  "qrCodeData": "06291125133000002CAA3F7A209244834A8985064..."
+                },
+                {
+                  "coach": "006",
+                  "flightRefRPH": "2",
+                  "providerTicketNumber": "09244889B8985067",
+                  "seat": "117",
+                  "qrCodeData": "06291125133000002CAA3F7A209244889B8985067..."
                 }
               ]
             }
@@ -397,6 +461,22 @@ Note that for bookings with named passengers, the response will also contain dow
                   "href" : "https://test-api.worldticket.net/sms-gateway-service/tickets/confirmation/QN6HQV/download/passenger-segment?firstName=LINDA&lastName=SCOTT&departure=DMX&arrival=MKX",
                   "rel" : "downloadTicket"
                 }
+              ],
+              "couponProviderDetails": [
+                {
+                  "coach": "006",
+                  "flightRefRPH": "1",
+                  "providerTicketNumber": "09244845C8985065",
+                  "seat": "122",
+                  "qrCodeData": "06291125133000002CAA3F7A209244845C8985065..."
+                },
+                {
+                  "coach": "006",
+                  "flightRefRPH": "2",
+                  "providerTicketNumber": "09244890D8985068",
+                  "seat": "112",
+                  "qrCodeData": "06291125133000002CAA3F7A209244890D8985068..."
+                }
               ]
             }
           },
@@ -432,6 +512,22 @@ Note that for bookings with named passengers, the response will also contain dow
                   "href" : "https://test-api.worldticket.net/sms-gateway-service/tickets/confirmation/QN6HQV/download/passenger-segment?firstName=BARBARA&lastName=TAYLOR&departure=DMX&arrival=MKX",
                   "rel" : "downloadTicket"
                 }
+              ],
+              "couponProviderDetails": [
+                {
+                  "coach": "006",
+                  "flightRefRPH": "1",
+                  "providerTicketNumber": "09244856E8985066",
+                  "seat": "123",
+                  "qrCodeData": "06291125133000002CAA3F7A209244856E8985066..."
+                },
+                {
+                  "coach": "006",
+                  "flightRefRPH": "2",
+                  "providerTicketNumber": "09244801F8985069",
+                  "seat": "113",
+                  "qrCodeData": "06291125133000002CAA3F7A209244801F8985069..."
+                }
               ]
             }
           },
@@ -450,6 +546,20 @@ Note that for bookings with named passengers, the response will also contain dow
     }
   </pre>
 </details>
+
+#### Coupon Provider Details
+
+Coupon provider details contain the information about the HHR ticket for a given passenger and segment.
+
+| Field                                                   | Type   | Description |
+|---------------------------------------------------------|--------|-------------|
+| `couponProviderDetails[].flightRefRPH`                  | String | Reference to the flight segment of the coupon |
+| `couponProviderDetails[].providerTicketNumber`          | String | HHR ticket number of the coupon |
+| `couponProviderDetails[].coach`                         | String | Coach number |
+| `couponProviderDetails[].seat`                          | String | Seat number |
+| `couponProviderDetails[].qrCodeData`                    | String | QR code content of the HHR ticket |
+
+Coupon provider details of named passenger will contain `qrCodeData`, the QR code content issued by HHR for that passenger and segment (one QR code per ticket coupon). Partners can render this value as a QR code, together with the booking and journey information, to build their own ticket confirmation without downloading the ticket document.
 {% endcapture %}
 {{ sar_document
   | replace: 'https://api.sar.worldticket.cloud', sar_profile.production_origin
