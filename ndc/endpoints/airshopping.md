@@ -5,19 +5,21 @@ title: Air Shopping (AirShopping)
 
 # Air Shopping
 
-`POST` `https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/AirShopping`
+`POST` `{NDC_GATEWAY_BASE_URL}/v21.3.5/AirShopping`
+
+Obtain your assigned base URL and API key from GO7; see [Base URLs](../NDC_API.md#base-urls).
 
 ---
 
 ## Description
 
-The Air Shopping API searches for available flight offers matching your criteria. Provide origin/destination airports, travel dates, passenger types, and optional cabin preferences. The response includes available offers with pricing and flight segment details.
+The Air Shopping API searches for available flight offers matching your criteria. Provide origin/destination airports, travel dates, passenger types, and optional cabin preferences. The response includes available offers with pricing and flight segment details. A branded offer also names its fare brand and lists the services the brand includes; see [Fare brands](#fare-brands).
 
 ## Workflow (NDC API guide)
 
-**Step 1** in the Phased 1 chain ([NDC API — Offers & Orders workflow](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/AirShopping` · messages **`IATA_AirShoppingRQ`** / **`IATA_AirShoppingRS`**. Capture **`OfferID`**, **`OfferItemID`**, **`OwnerCode`**, and **`PaxRefID`** for **[Offer Price](offerprice.md)**. Scenario anchors: **[`#airshopping-one-way-trip`](#airshopping-one-way-trip)**, **[`#airshopping-round-trip`](#airshopping-round-trip)**.
+**Step 1** in the booking chain ([NDC API — Offers & Orders workflow](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/AirShopping` · messages **`IATA_AirShoppingRQ`** / **`IATA_AirShoppingRS`**. Capture **`OfferID`**, **`OfferItemID`**, **`OwnerCode`**, and **`PaxRefID`** for **[Offer Price](offerprice.md)**. Scenario anchors: **[`#airshopping-one-way-trip`](#airshopping-one-way-trip)**, **[`#airshopping-round-trip`](#airshopping-round-trip)**.
 
-See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesChannel`**, and **`x-api-key`**.
+See [Authentication](../NDC_API.md#http-headers) for **`x-api-key`**.
 
 ## Request
 
@@ -25,16 +27,18 @@ See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesC
 
 | Header | Purpose | Format | Required | Example |
 |--------|---------|--------|----------|---------|
-| `x-tenant` | Identifies the tenant/organization context for the request | String (e.g., `tenant-a`, `test-qa-rc`) | Yes | `x-tenant: test-qa-rc` |
-| `x-SalesChannel` | Specifies the sales channel (maps to account IDs per tenant configuration) | String (e.g., `NDC`, `IBE`) | Yes | `x-SalesChannel: NDC` |
 | `x-api-key` | API key for authenticating the request | String | Yes | `x-api-key: {x-api-key}` |
 | `Content-Type` | Request body media type | `application/xml` or `application/xml;charset=UTF-8` | Yes | `Content-Type: application/xml` |
 
-**Note:** The `x-SalesChannel` value is used to determine the account ID based on tenant configuration.
+**Note:** The `x-api-key` alone identifies the caller; the gateway resolves the account from it.
 
 ## Request Body
 
 The request body must be a valid `IATA_AirShoppingRQ` XML document following IATA NDC v21.3.5 standard.
+
+**Partner keys:** `DistributionChain` must name you: your Partner ID as `ParticipatingOrg/OrgID`, with the `OrgRole` your agreement allows. See [Partner identification (DistributionChain)](../NDC_API.md#partner-identification-distributionchain).
+
+**Message attributes:** send `PayloadAttributes` with a fresh `CorrelationID` on every request — both are required. The gateway echoes the block back unchanged, and your `CorrelationID` comes back as `Error/ErrorID` if the request fails. See [Message attributes (PayloadAttributes)](../NDC_API.md#payload-attributes).
 
 Optional **`OriginDestCriteria.CabinType`** filters offers by cabin (see [Cabin Type](../NDC_API.md#cabin-type)). Omit the block to search without a cabin filter. If it is present, NDC 21.3.5 requires both **`CabinTypeCode`** and **`PrefLevel/PrefLevelCode`**. Codes from all origin-destination pairs are merged into offer search `preferences.cabinTypes`; NDC then keeps only offers whose flight items match **Required** cabin codes **per origin-destination**. `Preferred` does not drop other cabins.
 
@@ -55,7 +59,7 @@ Single **`OriginDestCriteria`** (outbound only).
             &lt;cns:OrgRole&gt;Seller&lt;/cns:OrgRole&gt;
             &lt;cns:ParticipatingOrg&gt;
                 &lt;cns:Name&gt;Travel Agency XYZ&lt;/cns:Name&gt;
-                &lt;cns:OrgID&gt;SELLER123&lt;/cns:OrgID&gt;
+                &lt;cns:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/cns:OrgID&gt;
             &lt;/cns:ParticipatingOrg&gt;
         &lt;/cns:DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -128,7 +132,7 @@ Two **`OriginDestCriteria`** blocks (outbound + inbound).
             &lt;OrgRole&gt;Seller&lt;/OrgRole&gt;
             &lt;ParticipatingOrg&gt;
                 &lt;Name&gt;Travel Agency XYZ&lt;/Name&gt;
-                &lt;OrgID&gt;SELLER123&lt;/OrgID&gt;
+                &lt;OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/OrgID&gt;
             &lt;/ParticipatingOrg&gt;
         &lt;/DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -5714,18 +5718,295 @@ Invalid request format or missing required fields.
 
 </details>
 
+Partner key without your Partner ID in `DistributionChain` (see [Partner identification (DistributionChain)](../NDC_API.md#partner-identification-distributionchain)):
+
+<details>
+<summary>Response Payload — partner not in DistributionChain</summary>
+
+<pre><code class="language-xml">
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot; standalone=&quot;yes&quot;?&gt;
+        &lt;ns2:IATA_AirShoppingRS xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot; xmlns:ns2=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersMessage&quot; xmlns:ns3=&quot;http://www.w3.org/2000/09/xmldsig#&quot;&gt;
+        &lt;ns2:Error&gt;
+        &lt;Code&gt;12&lt;/Code&gt;
+        &lt;DescText&gt;DistributionChain does not contain the authenticated partner&lt;/DescText&gt;
+        &lt;ErrorID&gt;5b7e0c2a-9d41-4f8e-b3a6-2e1f7c9d0a84&lt;/ErrorID&gt;
+        &lt;LangCode&gt;EN&lt;/LangCode&gt;
+        &lt;TagText&gt;Request.DistributionChain&lt;/TagText&gt;
+        &lt;TypeCode&gt;Validation&lt;/TypeCode&gt;
+        &lt;/ns2:Error&gt;
+        &lt;/ns2:IATA_AirShoppingRS&gt;
+</code></pre>
+
+</details>
+
 ## Code Examples
 
 === "Curl"
 
     ```bash
-    curl -X POST https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/AirShopping \
-      -H "x-tenant: tenant-a" \
-      -H "x-SalesChannel: NDC" \
+    curl -X POST {NDC_GATEWAY_BASE_URL}/v21.3.5/AirShopping \
       -H "x-api-key: your-api-key-here" \
       -H "Content-Type: application/xml" \
       -d @airshopping-request.xml
     ```
+
+## Booking deeplink
+
+Each offer can carry a link to the airline's booking site, pre-filled with the searched journey and passengers. It is returned on the offer as `RichMedia` with `DescText` `DEEPLINK`:
+
+```xml
+<Offer>
+    <!-- … -->
+    <OfferID>…</OfferID>
+    <!-- … -->
+    <RichMedia>
+        <DescText>DEEPLINK</DescText>
+        <ResourceURI>http://www.airlineibe.com/en/flight-results/AAL-AAC/2025-11-29/NA/1/0/0/USD</ResourceURI>
+    </RichMedia>
+</Offer>
+```
+
+No `RichMedia` means no deeplink is configured for that offer.
+
+### Which template is used
+
+The link is built from a URL template. The gateway first finds your agreement for the offer, then picks the template:
+
+1. **Find the agreement.** The gateway uses the agreement the offer's flights belong to. If the offer names no
+   agreement, it uses your Partner ID (from your API key) to find your active agreement with the offer's airline.
+2. **Deeplink enabled on the agreement:** your agreement's template is used (sales partner agreement: redirect URL
+   override; network partner agreement: default redirect URL). If the agreement has no template, the airline's default
+   template is used.
+3. **Deeplink not enabled on the agreement:** the airline's default template is used.
+4. **No agreement found:** the airline's default template is used.
+
+If the airline's default template is also missing, the offer has no deeplink. To set or change the template on your
+agreement, contact GO7.
+
+The airline's default template is used in these cases too:
+
+- the offer combines flights from more than one agreement;
+- the offer names no agreement and you have more than one active agreement with the offer's airline.
+
+The same link is returned on the priced offer in `OfferPrice`.
+
+### Template variables
+
+Write each variable in the template in upper case inside curly braces. The gateway replaces it with the offer's value.
+
+| Variable | Value | Example |
+|----------|-------|---------|
+| `{LANG}` | Language. `PayloadAttributes/PrimaryLangID` from the request; if absent, the language of the airline's country | `en` |
+| `{DST1}` | Origin airport of the outbound journey | `AAL` |
+| `{DST2}` | Destination airport of the outbound journey | `AAC` |
+| `{OUTBOUND_DATE}` | Outbound departure date, `YYYY-MM-DD` | `2025-11-29` |
+| `{INBOUND_DATE}` | Return departure date, `YYYY-MM-DD`; `NA` on a one-way trip | `2025-12-05` |
+| `{ADLT}` | Number of adults (`ADT`) | `1` |
+| `{CHLD}` | Number of children (`CHD`) | `0` |
+| `{INF}` | Number of infants (`INF`) | `0` |
+| `{CURR}` | Currency of the offer's total price | `USD` |
+| `{CARRIERCODE}` | Airline code of the offer | `DX` |
+| `{TRAVELTYPE}` | `return` for a round trip, `oneway` otherwise | `oneway` |
+| `{PROMO_CODE}` | Promo code applied to the offer; empty when none | `SUMMER25` |
+
+**Rules**
+
+- Names are case-sensitive: `{DST1}` is replaced, `{dst1}` is not.
+- A variable that is not in the table is left in the link unchanged.
+- A variable with no value is replaced with an empty string.
+
+### Example
+
+A deeplink follows this pattern:
+
+```text
+http://www.airlineibe.com/LANG/flight-results/DST1-DST2/YYYY-MM-DD/YYYY-MM-DD/ADLT/CHLD/INF/CURR
+```
+
+Written as a template:
+
+```text
+http://www.airlineibe.com/{LANG}/flight-results/{DST1}-{DST2}/{OUTBOUND_DATE}/{INBOUND_DATE}/{ADLT}/{CHLD}/{INF}/{CURR}
+```
+
+One-way search, AAL → AAC on 2025-11-29, one adult, `PrimaryLangID` `en`, priced in USD:
+
+```text
+http://www.airlineibe.com/en/flight-results/AAL-AAC/2025-11-29/NA/1/0/0/USD
+```
+
+Round trip, AAL → AAC on 2025-11-29 and back on 2025-12-05, two adults and one child, `PrimaryLangID` `en`, priced in
+USD:
+
+```text
+http://www.airlineibe.com/en/flight-results/AAL-AAC/2025-11-29/2025-12-05/2/1/0/USD
+```
+
+## Fare brands
+
+An airline can sell one flight in several named fare brands, such as Basic or Flex. A branded offer names its brand in `PriceClass` and lists the services the brand includes as `ServiceDefinition` entries. The flight offer item links to both. The platform takes the brand from the airline's fare-brand catalogue or, on an AeroCRS airline, from the brand the reservation system returns.
+
+You do not request this content. Every `IATA_AirShoppingRS` that has branded offers carries it, and so does the matching `IATA_OfferPriceRS` ([Offer Price → Fare brands](offerprice.md#fare-brands)).
+
+### Example
+
+This excerpt comes from one `IATA_AirShoppingRS` of an AeroCRS airline (`PL`). `<!-- … -->` marks content left out.
+
+`DataLists` holds one `PriceClass` for each brand and one `ServiceDefinition` for each brand service:
+
+```xml
+<DataLists>
+    <!-- … -->
+    <PriceClassList>
+        <!-- … -->
+        <PriceClass>
+            <Code>Economy</Code>
+            <DisplayOrderText>2</DisplayOrderText>
+            <Name>Flex</Name>
+            <PriceClassID>PC2</PriceClassID>
+        </PriceClass>
+        <!-- … -->
+    </PriceClassList>
+    <ServiceDefinitionList>
+        <!-- … -->
+        <ServiceDefinition>
+            <Desc>
+                <DescText>Enhanced seating is included</DescText>
+            </Desc>
+            <Name>Seat Selection</Name>
+            <OwnerCode>PL</OwnerCode>
+            <ServiceDefinitionID>SD-FB6</ServiceDefinitionID>
+        </ServiceDefinition>
+        <ServiceDefinition>
+            <Desc>
+                <DescText>Carry-on bag 8KG 55X40X20</DescText>
+            </Desc>
+            <Name>Hand Baggage</Name>
+            <OwnerCode>PL</OwnerCode>
+            <ServiceDefinitionID>SD-FB7</ServiceDefinitionID>
+        </ServiceDefinition>
+        <ServiceDefinition>
+            <Desc>
+                <DescText>1 Checked-in bag up to 23KG</DescText>
+            </Desc>
+            <Name>Checked-in Baggage</Name>
+            <OwnerCode>PL</OwnerCode>
+            <ServiceDefinitionID>SD-FB8</ServiceDefinitionID>
+        </ServiceDefinition>
+        <!-- … -->
+    </ServiceDefinitionList>
+</DataLists>
+```
+
+The flight offer item of the Flex brand names its `PriceClass` and carries one extra `Service` for each brand service:
+
+```xml
+<OfferItem>
+    <FareDetail>
+        <FareComponent>
+            <!-- … -->
+            <PaxSegmentRefID>SEG1</PaxSegmentRefID>
+            <PriceClassRefID>PC2</PriceClassRefID>
+        </FareComponent>
+        <PaxRefID>PAX1</PaxRefID>
+    </FareDetail>
+    <OfferItemID>72784e36-d609-4ddc-aa09-7f4e54ea5da7:4a733998-f831-44fd-9aa5-299eeab3cdb8</OfferItemID>
+    <Price>
+        <BaseAmount CurCode="EUR">369.7</BaseAmount>
+        <!-- … -->
+        <TotalAmount CurCode="EUR">385.43</TotalAmount>
+    </Price>
+    <!-- The flight itself -->
+    <Service>
+        <OfferServiceAssociation>
+            <PaxJourneyRef>
+                <PaxJourneyRefID>JOUR1</PaxJourneyRefID>
+            </PaxJourneyRef>
+        </OfferServiceAssociation>
+        <PaxRefID>PAX1</PaxRefID>
+        <ServiceID>1</ServiceID>
+    </Service>
+    <!-- Brand services, with no price of their own -->
+    <Service>
+        <OfferServiceAssociation>
+            <ServiceDefinitionRef>
+                <OfferFlightAssociations>
+                    <PaxJourneyRef>
+                        <PaxJourneyRefID>JOUR1</PaxJourneyRefID>
+                    </PaxJourneyRef>
+                </OfferFlightAssociations>
+                <ServiceDefinitionRefID>SD-FB6</ServiceDefinitionRefID>
+            </ServiceDefinitionRef>
+        </OfferServiceAssociation>
+        <PaxRefID>PAX1</PaxRefID>
+        <ServiceID>2</ServiceID>
+    </Service>
+    <Service>
+        <OfferServiceAssociation>
+            <ServiceDefinitionRef>
+                <OfferFlightAssociations>
+                    <PaxJourneyRef>
+                        <PaxJourneyRefID>JOUR1</PaxJourneyRefID>
+                    </PaxJourneyRef>
+                </OfferFlightAssociations>
+                <ServiceDefinitionRefID>SD-FB7</ServiceDefinitionRefID>
+            </ServiceDefinitionRef>
+        </OfferServiceAssociation>
+        <PaxRefID>PAX1</PaxRefID>
+        <ServiceID>3</ServiceID>
+    </Service>
+    <Service>
+        <OfferServiceAssociation>
+            <ServiceDefinitionRef>
+                <OfferFlightAssociations>
+                    <PaxJourneyRef>
+                        <PaxJourneyRefID>JOUR1</PaxJourneyRefID>
+                    </PaxJourneyRef>
+                </OfferFlightAssociations>
+                <ServiceDefinitionRefID>SD-FB8</ServiceDefinitionRefID>
+            </ServiceDefinitionRef>
+        </OfferServiceAssociation>
+        <PaxRefID>PAX1</PaxRefID>
+        <ServiceID>4</ServiceID>
+    </Service>
+    <!-- … -->
+</OfferItem>
+```
+
+### Elements
+
+| Element | Content |
+|---------|---------|
+| `PriceClass/Code`, `PriceClass/Name` | The brand code and the brand name. |
+| `PriceClass/Desc/DescText` | The brand description from the airline's catalogue. Absent when the catalogue has none. |
+| `PriceClass/DisplayOrderText` | The brand's display order. Show the brand with the lower number first. |
+| `ServiceDefinition/Name`, `ServiceDefinition/Desc/DescText` | The name and description of one service the brand includes, from the airline's catalogue. |
+| `ServiceDefinition/OwnerCode` | The marketing airline of the flight. |
+| `ServiceDefinition/ServiceCode` | The SSR code of the service. Absent when the service has none. |
+| `ServiceDefinition/ServiceDefinitionID` | `SD-FB` followed by a number, for example `SD-FB6`. |
+
+### How the elements link
+
+`PriceClass` does not list its services. The flight offer item names both, through two references.
+
+| From | To | Meaning |
+|------|----|---------|
+| `OfferItem/FareDetail/FareComponent/PriceClassRefID` | `PriceClass/PriceClassID` | The brand of the offer item. |
+| `OfferItem/Service/OfferServiceAssociation/ServiceDefinitionRef/ServiceDefinitionRefID` | `ServiceDefinition/ServiceDefinitionID` | A service the brand includes. |
+
+To show the services of a brand, read the brand `Service` elements of an offer item that references the brand's `PriceClassID`.
+
+**Rules**
+
+- A brand `Service` has no price. The `Price` of the offer item already covers it, so add nothing to the total for it.
+- The first `Service` of the offer item is the flight itself, with `ServiceID` `1`. The brand `Service` elements follow it.
+- A brand `Service` is associated with the whole journey (`OfferFlightAssociations/PaxJourneyRef`) when the offer item covers it. It is associated with the item's segments (`OfferFlightAssociations/PaxSegmentReferences/PaxSegmentRefID`) when the item covers only part of the journey, as each leg of a Virtual Interline journey (one itinerary from two airlines) does, or when the airline defines the service per segment.
+- Services with the same owner, name, and description are defined once. Every offer item that includes the service references the same `ServiceDefinitionID`. In the full response of the excerpt above, the Flex and Business brands both reference `SD-FB6` and `SD-FB7`.
+- The `SD-FB` numbers follow the order in which the response first uses a service. Do not store them, and do not compare them between responses.
+- When no offer has a brand, the response has no `PriceClassList`. It no longer returns an empty `<PriceClassList/>`, which fails schema validation.
+- Booking does not change. `OrderCreate` takes the offer as before and does not order brand services separately. `IATA_OrderViewRS` does not show the brand.
+
+The service list is informational content from the airline's catalogue. Whether a service is free or paid is whatever its `Desc/DescText` says. To add a paid extra to a booking, see [Shop for ancillary services](../capabilities/shop-for-ancillary-services.md).
 
 ## Validation Rules
 
@@ -5756,3 +6037,5 @@ Invalid request format or missing required fields.
 2. **Round-Trip Searches**: Include multiple `OriginDestCriteria` elements for round-trip or multi-city searches. Cabin codes are sent to offer search as one merged preference list; NDC then applies cabin **per origin-destination**.
 3. **CabinType**: When sending a cabin preference, include both `CabinTypeCode` and `PrefLevel/PrefLevelCode`.
 4. **Offer IDs**: Use the `OfferID` and `OfferItemID` from the response in subsequent `OfferPrice` requests.
+5. **Deeplink**: An offer may carry a booking link in `RichMedia` (`DescText` `DEEPLINK`). See [Booking deeplink](#booking-deeplink).
+6. **Fare brands**: A branded offer item carries one price-less `Service` for each service its brand includes, linked to a `ServiceDefinition` in `DataLists`. See [Fare brands](#fare-brands).

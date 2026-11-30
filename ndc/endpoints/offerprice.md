@@ -5,26 +5,28 @@ title: Offer Price (OfferPrice)
 
 # Offer Price
 
-`POST` `https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/OfferPrice`
+`POST` `{NDC_GATEWAY_BASE_URL}/v21.3.5/OfferPrice`
+
+Obtain your assigned base URL and API key from GO7; see [Base URLs](../NDC_API.md#base-urls).
 
 ---
 
 ## Description
 
-The Offer Price API returns detailed pricing for selected offers. In Phase 1 it prices a flight offer from **AirShopping**. In Phase 2 (by offer) it combines that flight offer with selected **ServiceList** ancillaries and/or **SeatAvailability** seats into one `PricedOffer` with a **combined total** — call **OfferPrice** only after searching seats and/or services (no separate OfferPrice after AirShopping).
+The Offer Price API returns detailed pricing for selected offers. On its own it prices a flight offer from **AirShopping**. When adding ancillaries by offer, it combines that flight offer with selected **ServiceList** ancillaries and/or **SeatAvailability** seats into one `PricedOffer` with a **combined total** — call **OfferPrice** only after searching seats and/or services (no separate OfferPrice after AirShopping).
 
-Use `OfferRefID` / `OfferItemRefID` from **AirShoppingRS**, and — when adding extras — from **ServiceListRS** and/or **SeatAvailabilityRS**. The priced offer feeds **[Order Create](ordercreate.md)** (Phase 2 by-offer: **instant pay**).
+Use `OfferRefID` / `OfferItemRefID` from **AirShoppingRS**, and — when adding extras — from **ServiceListRS** and/or **SeatAvailabilityRS**. The priced offer feeds **[Order Create](ordercreate.md)** (by-offer ancillaries: **instant pay**).
 
 ## Workflow (NDC API guide)
 
 **Step 2** ([workflow index](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/OfferPrice`.
 
-- **Phase 1:** flight-only pricing after **AirShopping** → **OrderCreate** (pay-later or instant pay).
-- **Phase 2 (by offer):** after **[ServiceList](servicelist.md)** and/or **[SeatAvailability](seatavailability.md)** (`OfferRequest` using **AirShopping** offer IDs), call **OfferPrice** once with flight + selected service and/or seat → **OrderCreate** with payment (**instant pay**). For pay-later, use Phase 1 then add ancillaries **by order**.
+- **Flight only:** pricing after **AirShopping** → **OrderCreate** (pay-later or instant pay).
+- **With ancillaries (by offer):** after **[ServiceList](servicelist.md)** and/or **[SeatAvailability](seatavailability.md)** (`OfferRequest` using **AirShopping** offer IDs), call **OfferPrice** once with flight + selected service and/or seat → **OrderCreate** with payment (**instant pay**). For pay-later, price the flight only, then add ancillaries **by order**.
 
 Scenarios: **[`#offerprice-one-way-trip`](#offerprice-one-way-trip)**, **[`#offerprice-round-trip`](#offerprice-round-trip)**, **[`#offerprice-with-service`](#offerprice-with-service)**, **[`#offerprice-with-seat`](#offerprice-with-seat)**, **[`#offerprice-with-service-and-seat`](#offerprice-with-service-and-seat)**.
 
-See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesChannel`**, and **`x-api-key`**.
+See [Authentication](../NDC_API.md#http-headers) for **`x-api-key`**.
 
 ## Request
 
@@ -32,16 +34,18 @@ See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesC
 
 | Header | Purpose | Format | Required | Example |
 |--------|---------|--------|----------|---------|
-| `x-tenant` | Identifies the tenant/organization context for the request | String (e.g., `tenant-a`, `test-qa-rc`) | Yes | `x-tenant: test-qa-rc` |
-| `x-SalesChannel` | Specifies the sales channel (maps to account IDs per tenant configuration) | String (e.g., `NDC`, `IBE`) | Yes | `x-SalesChannel: NDC` |
 | `x-api-key` | API key for authenticating the request | String | Yes | `x-api-key: {x-api-key}` |
 | `Content-Type` | Request body media type | `application/xml` or `application/xml;charset=UTF-8` | Yes | `Content-Type: application/xml` |
 
-**Note:** The `x-SalesChannel` value is used to determine the account ID based on tenant configuration.
+**Note:** The `x-api-key` alone identifies the caller; the gateway resolves the account from it.
 
 ## Request Body
 
 The request body must be a valid `IATA_OfferPriceRQ` XML document following IATA NDC v21.3.5 standard.
+
+**Partner keys:** `DistributionChain` must name you: your Partner ID as `ParticipatingOrg/OrgID`, with the `OrgRole` your agreement allows. See [Partner identification (DistributionChain)](../NDC_API.md#partner-identification-distributionchain).
+
+**Message attributes:** send `PayloadAttributes` with a fresh `CorrelationID` on every request — both are required. The gateway echoes the block back unchanged, and your `CorrelationID` comes back as `Error/ErrorID` if the request fails. See [Message attributes (PayloadAttributes)](../NDC_API.md#payload-attributes).
 
 `Request/PricedOffer/SelectedOfferList` contains one or more **`SelectedOffer`** blocks. The gateway classifies each block by the child marker on its `SelectedOfferItem` elements (same pattern as **OrderCreate** / **OrderChange**):
 
@@ -75,7 +79,7 @@ One **`SelectedOffer`** with typically **one `SelectedOfferItem`** per passenger
             &lt;cns:OrgRole&gt;Seller&lt;/cns:OrgRole&gt;
             &lt;cns:ParticipatingOrg&gt;
                 &lt;cns:Name&gt;Travel Agency XYZ&lt;/cns:Name&gt;
-                &lt;cns:OrgID&gt;SELLER123&lt;/cns:OrgID&gt;
+                &lt;cns:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/cns:OrgID&gt;
             &lt;/cns:ParticipatingOrg&gt;
         &lt;/cns:DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -129,7 +133,7 @@ Same **`OfferRefID`** when both directions sit under one offer; **two `SelectedO
             &lt;OrgRole&gt;Seller&lt;/OrgRole&gt;
             &lt;ParticipatingOrg&gt;
                 &lt;Name&gt;Travel Agency XYZ&lt;/Name&gt;
-                &lt;OrgID&gt;SELLER123&lt;/OrgID&gt;
+                &lt;OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/OrgID&gt;
             &lt;/ParticipatingOrg&gt;
         &lt;/DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -167,7 +171,7 @@ Round-trip **responses** match the one-way shape but include **two** flight `Off
 ### OfferPrice — With selected service
 {: #offerprice-with-service}
 
-**Phase 2 (by offer — instant pay):** after **AirShopping** and **[ServiceList](servicelist.md#servicelist-by-offer)** (`OfferRequest` with AirShopping offer IDs), send the flight `SelectedOffer` plus a service `SelectedOffer` whose items include **`SelectedALaCarteOfferItem`**. Flight IDs from **AirShoppingRS**; service `OfferRefID` / `OfferItemRefID` from **ServiceListRS** `ALaCarteOffer`. Continue with **OrderCreate** (with payment).
+**By offer (instant pay):** after **AirShopping** and **[ServiceList](servicelist.md#servicelist-by-offer)** (`OfferRequest` with AirShopping offer IDs), send the flight `SelectedOffer` plus a service `SelectedOffer` whose items include **`SelectedALaCarteOfferItem`**. Flight IDs from **AirShoppingRS**; service `OfferRefID` / `OfferItemRefID` from **ServiceListRS** `ALaCarteOffer`. Continue with **OrderCreate** (with payment).
 
 You may also add seat selections in the same request (see [with selected service and seat](#offerprice-with-service-and-seat)).
 
@@ -184,7 +188,7 @@ You may also add seat selections in the same request (see [with selected service
             &lt;cns:OrgRole&gt;Seller&lt;/cns:OrgRole&gt;
             &lt;cns:ParticipatingOrg&gt;
                 &lt;cns:Name&gt;Travel Agency XYZ&lt;/cns:Name&gt;
-                &lt;cns:OrgID&gt;SELLER123&lt;/cns:OrgID&gt;
+                &lt;cns:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/cns:OrgID&gt;
             &lt;/cns:ParticipatingOrg&gt;
         &lt;/cns:DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -229,7 +233,7 @@ You may also add seat selections in the same request (see [with selected service
 ### OfferPrice — With selected seat
 {: #offerprice-with-seat}
 
-**Phase 2 (by offer — instant pay):** after **AirShopping** and **[SeatAvailability](seatavailability.md#seatavailability-by-offer)** (`OfferRequest` with AirShopping offer IDs), send the flight `SelectedOffer` plus a seat `SelectedOffer` whose items include **`SelectedSeat`** (`ColumnID`, `SeatRowNumber`). Flight IDs from **AirShoppingRS**; seat `OfferRefID` / `OfferItemRefID` from **SeatAvailabilityRS** `ALaCarteOffer`. Continue with **OrderCreate** (with payment).
+**By offer (instant pay):** after **AirShopping** and **[SeatAvailability](seatavailability.md#seatavailability-by-offer)** (`OfferRequest` with AirShopping offer IDs), send the flight `SelectedOffer` plus a seat `SelectedOffer` whose items include **`SelectedSeat`** (`ColumnID`, `SeatRowNumber`). Flight IDs from **AirShoppingRS**; seat `OfferRefID` / `OfferItemRefID` from **SeatAvailabilityRS** `ALaCarteOffer`. Continue with **OrderCreate** (with payment).
 
 Use one `SelectedOfferItem` + `SelectedSeat` per physical seat / passenger. You may also add service selections in the same request (see [with selected service and seat](#offerprice-with-service-and-seat)).
 
@@ -246,7 +250,7 @@ Use one `SelectedOfferItem` + `SelectedSeat` per physical seat / passenger. You 
             &lt;cns:OrgRole&gt;Seller&lt;/cns:OrgRole&gt;
             &lt;cns:ParticipatingOrg&gt;
                 &lt;cns:Name&gt;Travel Agency XYZ&lt;/cns:Name&gt;
-                &lt;cns:OrgID&gt;SELLER123&lt;/cns:OrgID&gt;
+                &lt;cns:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/cns:OrgID&gt;
             &lt;/cns:ParticipatingOrg&gt;
         &lt;/cns:DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -292,9 +296,9 @@ Use one `SelectedOfferItem` + `SelectedSeat` per physical seat / passenger. You 
 ### OfferPrice — With selected service and seat
 {: #offerprice-with-service-and-seat}
 
-**Phase 2 (by offer — instant pay):** after **AirShopping**, call both **[SeatAvailability](seatavailability.md#seatavailability-by-offer)** and **[ServiceList](servicelist.md#servicelist-by-offer)** (`OfferRequest`), then one **OfferPrice** with three `SelectedOffer` blocks: flight (AirShoppingRS), service (`SelectedALaCarteOfferItem` from ServiceListRS), and seat (`SelectedSeat` from SeatAvailabilityRS). Continue with **OrderCreate** (with payment).
+**By offer (instant pay):** after **AirShopping**, call both **[SeatAvailability](seatavailability.md#seatavailability-by-offer)** and **[ServiceList](servicelist.md#servicelist-by-offer)** (`OfferRequest`), then one **OfferPrice** with three `SelectedOffer` blocks: flight (AirShoppingRS), service (`SelectedALaCarteOfferItem` from ServiceListRS), and seat (`SelectedSeat` from SeatAvailabilityRS). Continue with **OrderCreate** (with payment).
 
-For pay-later, use [Phase 1](../NDC_API.md#phase-1-scenario-summary) then add ancillaries **by order**.
+For pay-later, use the [booking and servicing scenarios](../NDC_API.md#booking-and-servicing-scenarios) then add ancillaries **by order**.
 
 <details>
 <summary>Request Payload</summary>
@@ -309,7 +313,7 @@ For pay-later, use [Phase 1](../NDC_API.md#phase-1-scenario-summary) then add an
             &lt;cns:OrgRole&gt;Seller&lt;/cns:OrgRole&gt;
             &lt;cns:ParticipatingOrg&gt;
                 &lt;cns:Name&gt;Travel Agency XYZ&lt;/cns:Name&gt;
-                &lt;cns:OrgID&gt;SELLER123&lt;/cns:OrgID&gt;
+                &lt;cns:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/cns:OrgID&gt;
             &lt;/cns:ParticipatingOrg&gt;
         &lt;/cns:DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -617,6 +621,12 @@ When services or seats are included, `PricedOffer` keeps the flight `OfferItem` 
 
 </details>
 
+### Fare brands
+
+A flight offer item of a branded offer carries the same fare-brand content as in `AirShopping`. `DataLists/PriceClassList` names the brand, with `Desc` and `DisplayOrderText` when the airline has them. `DataLists/ServiceDefinitionList` defines each service the brand includes, with an id such as `SD-FB1`. Each flight `OfferItem` has one price-less `Service` for each brand service, after the `Service` for the flight itself. Brand services do not change `PricedOffer/TotalPrice`.
+
+The `SD-FB` prefix keeps these ids apart from the `SD1`-style ids of the services and seats you selected. Element meanings, linking rules, and an example are in [Air Shopping → Fare brands](airshopping.md#fare-brands).
+
 ### Error Responses
 
 #### 400 Bad Request
@@ -651,9 +661,7 @@ Invalid request format, missing required fields, or business validation failures
 === "Curl"
 
     ```bash
-    curl -X POST https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/OfferPrice \
-      -H "x-tenant: tenant-a" \
-      -H "x-SalesChannel: NDC" \
+    curl -X POST {NDC_GATEWAY_BASE_URL}/v21.3.5/OfferPrice \
       -H "x-api-key: your-api-key-here" \
       -H "Content-Type: application/xml" \
       -d @offerprice-request.xml
@@ -668,3 +676,4 @@ Invalid request format, missing required fields, or business validation failures
 5. **Passenger eligibility:** `PaxRefID` on service/seat items must match the eligible passenger on that offer item.
 6. **Feature flags:** Combined service/seat pricing requires tenant `service-enabled` / `seat-enabled` (global defaults may be off).
 7. **Use in OrderCreate:** Echo `PricedOffer/OfferID` as `OfferRefID` (plain UUID for flight-only; composite when extras were priced). Pass the same selection markers (`SelectedALaCarteOfferItem` / `SelectedSeat`) when creating the order from the priced offer.
+8. **Fare brands:** A branded flight offer item keeps its brand services as price-less `Service` elements. They add nothing to `PricedOffer.TotalPrice`, and `OrderCreate` does not reference them. See [Fare brands](#fare-brands).

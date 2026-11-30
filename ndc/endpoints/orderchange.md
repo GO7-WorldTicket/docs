@@ -5,7 +5,9 @@ title: Order Change (OrderChange)
 
 # Order Change
 
-`POST` `https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/OrderChange`
+`POST` `{NDC_GATEWAY_BASE_URL}/v21.3.5/OrderChange`
+
+Obtain your assigned base URL and API key from GO7; see [Base URLs](../NDC_API.md#base-urls).
 
 ---
 
@@ -23,9 +25,9 @@ The API validates the order status, processes the changes, and returns the updat
 
 ## Workflow (NDC API guide)
 
-**Step 9** ([workflow index](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/OrderChange` · settle payment on **`DRAFT`**, or **`ChangeOrderChoice`** + **`PaymentFunctions`** after a quote ([**Rebook with New Offers**](#orderchange-rebook)). After success, call **OrderRetrieve** before the next process. Fragments: **[`#orderchange-payment-on-hold`](#orderchange-payment-on-hold)**, **[`#orderchange-payment-debit`](#orderchange-payment-debit)**, **[`#orderchange-payment-credit`](#orderchange-payment-credit)**, **[`#orderchange-payment-debit-credit-account`](#orderchange-payment-debit-credit-account)**, **[`#orderchange-payment-credit-card`](#orderchange-payment-credit-card)**, **[`#orderchange-rebook`](#orderchange-rebook)**, **[`#orderchange-rebook-seat-with-payment`](#orderchange-rebook-seat-with-payment)**, **[`#orderchange-rebook-ancillary-with-payment`](#orderchange-rebook-ancillary-with-payment)**.
+**Step 9** ([workflow index](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/OrderChange` · settle payment on **`DRAFT`**, or **`ChangeOrderChoice`** + **`PaymentFunctions`** after a quote ([**Rebook with New Offers**](#orderchange-rebook)). After success, call **OrderRetrieve** before the next process. Fragments: **[`#orderchange-payment-on-hold`](#orderchange-payment-on-hold)**, **[`#orderchange-payment-credit`](#orderchange-payment-credit)**, **[`#orderchange-payment-debit-credit-account`](#orderchange-payment-debit-credit-account)**, **[`#orderchange-payment-credit-card`](#orderchange-payment-credit-card)**, **[`#orderchange-rebook`](#orderchange-rebook)**, **[`#orderchange-rebook-seat-with-payment`](#orderchange-rebook-seat-with-payment)**, **[`#orderchange-rebook-ancillary-with-payment`](#orderchange-rebook-ancillary-with-payment)**.
 
-See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesChannel`**, and **`x-api-key`** on gateway XML calls.
+See [Authentication](../NDC_API.md#http-headers) for **`x-api-key`** on gateway XML calls.
 
 ## Request
 
@@ -33,16 +35,18 @@ See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesC
 
 | Header | Purpose | Format | Required | Example |
 |--------|---------|--------|----------|---------|
-| `x-tenant` | Identifies the tenant/organization context for the request | String (e.g., `tenant-a`, `test-qa-rc`) | Yes | `x-tenant: test-qa-rc` |
-| `x-SalesChannel` | Specifies the sales channel (maps to account IDs per tenant configuration) | String (e.g., `NDC`, `IBE`) | Yes | `x-SalesChannel: NDC` |
 | `x-api-key` | API key for authenticating the request | String | Yes | `x-api-key: {x-api-key}` |
 | `Content-Type` | Request body media type | `application/xml` or `application/xml;charset=UTF-8` | Yes | `Content-Type: application/xml` |
 
-**Note:** The `x-SalesChannel` value is used to determine the account ID based on tenant configuration.
+**Note:** The `x-api-key` alone identifies the caller; the gateway resolves the account from it.
 
 ## Request Body
 
 The request body must be a valid `IATA_OrderChangeRQ` XML document following IATA NDC v21.3.5 standard.
+
+**Partner keys:** `DistributionChain` must name you: your Partner ID as `ParticipatingOrg/OrgID`, with the `OrgRole` your agreement allows. See [Partner identification (DistributionChain)](../NDC_API.md#partner-identification-distributionchain).
+
+**Message attributes:** send `PayloadAttributes` with a fresh `CorrelationID` on every request — both are required. The gateway echoes the block back unchanged, and your `CorrelationID` comes back as `Error/ErrorID` if the request fails. See [Message attributes (PayloadAttributes)](../NDC_API.md#payload-attributes).
 
 ### Process Payment for On-Hold Booking
 {: #orderchange-payment-on-hold}
@@ -59,7 +63,7 @@ The request body must be a valid `IATA_OrderChangeRQ` XML document following IAT
             &lt;OrgRole&gt;Seller&lt;/OrgRole&gt;
             &lt;ParticipatingOrg&gt;
                 &lt;Name&gt;Travel Agency XYZ&lt;/Name&gt;
-                &lt;OrgID&gt;SELLER123&lt;/OrgID&gt;
+                &lt;OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/OrgID&gt;
             &lt;/ParticipatingOrg&gt;
         &lt;/DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -80,11 +84,21 @@ The request body must be a valid `IATA_OrderChangeRQ` XML document following IAT
             &lt;OwnerCode&gt;W2&lt;/OwnerCode&gt;
         &lt;/Order&gt;
         &lt;PaymentFunctions xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;
+            &lt;PaymentMethodCriteria&gt;
+                &lt;PaymentCriteriaAddlInfo&gt;
+                    &lt;PaymentOtherMethodAddlInfo&gt;
+                        &lt;Remark&gt;
+                            &lt;RemarkText&gt;ACCOUNT_REF:{{debitCreditAccount}}&lt;/RemarkText&gt;
+                        &lt;/Remark&gt;
+                    &lt;/PaymentOtherMethodAddlInfo&gt;
+                &lt;/PaymentCriteriaAddlInfo&gt;
+                &lt;PaymentTypeCode&gt;OT&lt;/PaymentTypeCode&gt;
+            &lt;/PaymentMethodCriteria&gt;
             &lt;PaymentProcessingDetails&gt;
                 &lt;Amount CurCode=&quot;USD&quot;&gt;122.19&lt;/Amount&gt;
                 &lt;PaymentMethod&gt;
                     &lt;OfflinePayment&gt;
-                        &lt;PaymentTypeCode&gt;CA&lt;/PaymentTypeCode&gt;
+                        &lt;PaymentTypeCode&gt;OT&lt;/PaymentTypeCode&gt;
                     &lt;/OfflinePayment&gt;
                 &lt;/PaymentMethod&gt;
             &lt;/PaymentProcessingDetails&gt;
@@ -112,7 +126,7 @@ Use this pattern for the **order flow** when accepting a quoted seat offer and p
             &lt;cns:OrgRole&gt;Seller&lt;/cns:OrgRole&gt;
             &lt;cns:ParticipatingOrg&gt;
                 &lt;cns:Name&gt;Travel Agency XYZ&lt;/cns:Name&gt;
-                &lt;cns:OrgID&gt;Seller123&lt;/cns:OrgID&gt;
+                &lt;cns:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/cns:OrgID&gt;
             &lt;/cns:ParticipatingOrg&gt;
         &lt;/cns:DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -138,11 +152,21 @@ Use this pattern for the **order flow** when accepting a quoted seat offer and p
             &lt;cns:OwnerCode&gt;VS&lt;/cns:OwnerCode&gt;
         &lt;/cns:Order&gt;
         &lt;cns:PaymentFunctions&gt;
+            &lt;cns:PaymentMethodCriteria&gt;
+                &lt;cns:PaymentCriteriaAddlInfo&gt;
+                    &lt;cns:PaymentOtherMethodAddlInfo&gt;
+                        &lt;cns:Remark&gt;
+                            &lt;cns:RemarkText&gt;ACCOUNT_REF:{{debitCreditAccount}}&lt;/cns:RemarkText&gt;
+                        &lt;/cns:Remark&gt;
+                    &lt;/cns:PaymentOtherMethodAddlInfo&gt;
+                &lt;/cns:PaymentCriteriaAddlInfo&gt;
+                &lt;cns:PaymentTypeCode&gt;OT&lt;/cns:PaymentTypeCode&gt;
+            &lt;/cns:PaymentMethodCriteria&gt;
             &lt;cns:PaymentProcessingDetails&gt;
                 &lt;cns:Amount CurCode="USD"&gt;15.0&lt;/cns:Amount&gt;
                 &lt;cns:PaymentMethod&gt;
                     &lt;cns:OfflinePayment&gt;
-                        &lt;cns:PaymentTypeCode&gt;CA&lt;/cns:PaymentTypeCode&gt;
+                        &lt;cns:PaymentTypeCode&gt;OT&lt;/cns:PaymentTypeCode&gt;
                     &lt;/cns:OfflinePayment&gt;
                 &lt;/cns:PaymentMethod&gt;
             &lt;/cns:PaymentProcessingDetails&gt;
@@ -170,7 +194,7 @@ Use this pattern for the **order flow** when accepting a quoted ancillary offer 
             &lt;cns:OrgRole&gt;Seller&lt;/cns:OrgRole&gt;
             &lt;cns:ParticipatingOrg&gt;
                 &lt;cns:Name&gt;Travel Agency XYZ&lt;/cns:Name&gt;
-                &lt;cns:OrgID&gt;Seller123&lt;/cns:OrgID&gt;
+                &lt;cns:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/cns:OrgID&gt;
             &lt;/cns:ParticipatingOrg&gt;
         &lt;/cns:DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -195,11 +219,21 @@ Use this pattern for the **order flow** when accepting a quoted ancillary offer 
             &lt;cns:OwnerCode&gt;VS&lt;/cns:OwnerCode&gt;
         &lt;/cns:Order&gt;
         &lt;cns:PaymentFunctions&gt;
+            &lt;cns:PaymentMethodCriteria&gt;
+                &lt;cns:PaymentCriteriaAddlInfo&gt;
+                    &lt;cns:PaymentOtherMethodAddlInfo&gt;
+                        &lt;cns:Remark&gt;
+                            &lt;cns:RemarkText&gt;ACCOUNT_REF:{{debitCreditAccount}}&lt;/cns:RemarkText&gt;
+                        &lt;/cns:Remark&gt;
+                    &lt;/cns:PaymentOtherMethodAddlInfo&gt;
+                &lt;/cns:PaymentCriteriaAddlInfo&gt;
+                &lt;cns:PaymentTypeCode&gt;OT&lt;/cns:PaymentTypeCode&gt;
+            &lt;/cns:PaymentMethodCriteria&gt;
             &lt;cns:PaymentProcessingDetails&gt;
                 &lt;cns:Amount CurCode="USD"&gt;6.79&lt;/cns:Amount&gt;
                 &lt;cns:PaymentMethod&gt;
                     &lt;cns:OfflinePayment&gt;
-                        &lt;cns:PaymentTypeCode&gt;CA&lt;/cns:PaymentTypeCode&gt;
+                        &lt;cns:PaymentTypeCode&gt;OT&lt;/cns:PaymentTypeCode&gt;
                     &lt;/cns:OfflinePayment&gt;
                 &lt;/cns:PaymentMethod&gt;
             &lt;/cns:PaymentProcessingDetails&gt;
@@ -211,24 +245,6 @@ Use this pattern for the **order flow** when accepting a quoted ancillary offer 
 </details>
 
 Same **`Order`** + **`PaymentFunctions`** envelope as above; only **`PaymentTypeCode`** differs (confirm codes with your airline / PADIS mapping).
-
-### Payment with cash (`OfflinePayment`)
-{: #orderchange-payment-cash}
-
-```xml
-<OfflinePayment>
-    <PaymentTypeCode>CA</PaymentTypeCode>
-</OfflinePayment>
-```
-
-### Payment with debit (`OfflinePayment`)
-{: #orderchange-payment-debit}
-
-```xml
-<OfflinePayment>
-    <PaymentTypeCode>DC</PaymentTypeCode>
-</OfflinePayment>
-```
 
 ### Payment with credit (`OfflinePayment`)
 {: #orderchange-payment-credit}
@@ -242,7 +258,11 @@ Same **`Order`** + **`PaymentFunctions`** envelope as above; only **`PaymentType
 ### Payment with debit/credit account
 {: #orderchange-payment-debit-credit-account}
 
-Use this path to pay with a **debit/credit account**. Put the account ID in `RemarkText`. Use `PaymentTypeCode` `OT` on both `PaymentMethodCriteria` and `PaymentProcessingDetails` (`OfflinePayment` is the NDC schema container for this payment type).
+Use this path to pay with a **debit/credit account**. Put the account reference in `RemarkText`, labelled `ACCOUNT_REF:<value>`. Use `PaymentTypeCode` `OT` on both `PaymentMethodCriteria` and `PaymentProcessingDetails` (`OfflinePayment` is the NDC schema container for this payment type).
+
+Value: AeroCRS takes the agency ID (`ACCOUNT_REF:71138`; `ACCOUNT_REF:71138-EUR` selects the EUR sub-account), SMS takes the deposit account name (`ACCOUNT_REF:<deposit account name>`). The prefix is required and matched ignoring letter case; whitespace around the value is trimmed. A bare value without the prefix is rejected with an NDC error. If there are several `Remark` elements, the first one carrying the prefix is used and the others are treated as free text.
+
+**Breaking change (GH-8878):** partners that previously sent a bare account value must add the `ACCOUNT_REF:` prefix.
 
 ```xml
 <ns2:PaymentFunctions>
@@ -250,7 +270,7 @@ Use this path to pay with a **debit/credit account**. Put the account ID in `Rem
         <ns2:PaymentCriteriaAddlInfo>
             <ns2:PaymentOtherMethodAddlInfo>
                 <ns2:Remark>
-                    <ns2:RemarkText>{{debitCreditAccount}}</ns2:RemarkText>
+                    <ns2:RemarkText>ACCOUNT_REF:{{debitCreditAccount}}</ns2:RemarkText>
                 </ns2:Remark>
             </ns2:PaymentOtherMethodAddlInfo>
         </ns2:PaymentCriteriaAddlInfo>
@@ -267,6 +287,10 @@ Use this path to pay with a **debit/credit account**. Put the account ID in `Rem
 </ns2:PaymentFunctions>
 ```
 
+**AeroCRS airlines (deposit account).** The account is your agency's deposit. Put the AeroCRS **agency ID** that owns the deposit in `RemarkText` as `ACCOUNT_REF:<agency ID>`, for example `ACCOUNT_REF:71138`. The ID alone pays from the deposit in the booking currency; `ACCOUNT_REF:<agency ID>-<currency code>`, for example `ACCOUNT_REF:71138-EUR`, pays from the agency's deposit in that currency.
+
+AeroCRS accepts the payment only if the order was created with `SalesAgentID`, an agent user of that agency, on your own `DistributionChainLink` in [`OrderCreate`](ordercreate.md#ordercreate-deposit-payment). `SalesAgentID` sent on `OrderChange` is ignored, so it cannot be added to an existing order. The airline must have enabled deposit payment for you; ask the airline or GO7 support. See [Sales agent (SalesAgentID)](../NDC_API.md#partner-sales-agent).
+
 ### Payment with credit card (`PaymentCard`) — PCI Proxy
 {: #orderchange-payment-credit-card}
 
@@ -275,7 +299,7 @@ Use this path for **online credit card** payment with 3DS. Post `IATA_OrderChang
 **Remark:** Online credit card payment **requires a 3DS Authenticate Result**. Include `PaymentCard/SecurePaymentVersion2` (for example `AuthenticationValue`, `ElectronicCommerceInd`, `DirectoryServerTrxID`, `TrxStatusText`) and `PaymentRefID` (PCI `transactionId` from 3DS init). Requests without a successful 3DS authenticate result are not supported.
 
 **Endpoint:** `POST https://{pci-proxy}/v1/push/{uniquePushKey}`  
-**Headers:** `pci-proxy-api-key`, `Content-Type: application/xml` (plus `x-tenant` / `x-SalesChannel` / `x-api-key` as required by your PCI dashboard forward configuration).
+**Headers:** `pci-proxy-api-key`, `Content-Type: application/xml` (plus `x-api-key` as required by your PCI dashboard forward configuration).
 
 **PCI Filter Push:** tokenize `CardNumber`, `CardSecurityCode`, and `ExpirationDate`. Pass through `SecurePaymentVersion2` and `PaymentRefID` (PCI `transactionId` from 3DS init) unchanged.
 
@@ -293,7 +317,7 @@ Use this path for **online credit card** payment with 3DS. Post `IATA_OrderChang
             <ns2:OrgRole>Seller</ns2:OrgRole>
             <ns2:ParticipatingOrg>
                 <ns2:Name>Travel Agency XYZ</ns2:Name>
-                <ns2:OrgID>Seller123</ns2:OrgID>
+                <ns2:OrgID>7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b</ns2:OrgID>
             </ns2:ParticipatingOrg>
         </ns2:DistributionChainLink>
     </DistributionChain>
@@ -357,7 +381,7 @@ Use this path for **online credit card** payment with 3DS. Post `IATA_OrderChang
             &lt;OrgRole&gt;Seller&lt;/OrgRole&gt;
             &lt;ParticipatingOrg&gt;
                 &lt;Name&gt;Travel Agency XYZ&lt;/Name&gt;
-                &lt;OrgID&gt;Seller123&lt;/OrgID&gt;
+                &lt;OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/OrgID&gt;
             &lt;/ParticipatingOrg&gt;
         &lt;/DistributionChainLink&gt;
     &lt;/DistributionChain&gt;
@@ -398,11 +422,21 @@ Use this path for **online credit card** payment with 3DS. Post `IATA_OrderChang
             &lt;OwnerCode&gt;W2&lt;/OwnerCode&gt;
         &lt;/Order&gt;
         &lt;PaymentFunctions xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;
+            &lt;PaymentMethodCriteria&gt;
+                &lt;PaymentCriteriaAddlInfo&gt;
+                    &lt;PaymentOtherMethodAddlInfo&gt;
+                        &lt;Remark&gt;
+                            &lt;RemarkText&gt;ACCOUNT_REF:{{debitCreditAccount}}&lt;/RemarkText&gt;
+                        &lt;/Remark&gt;
+                    &lt;/PaymentOtherMethodAddlInfo&gt;
+                &lt;/PaymentCriteriaAddlInfo&gt;
+                &lt;PaymentTypeCode&gt;OT&lt;/PaymentTypeCode&gt;
+            &lt;/PaymentMethodCriteria&gt;
             &lt;PaymentProcessingDetails&gt;
                 &lt;Amount CurCode=&quot;USD&quot;&gt;122.19&lt;/Amount&gt;
                 &lt;PaymentMethod&gt;
                     &lt;OfflinePayment&gt;
-                        &lt;PaymentTypeCode&gt;CA&lt;/PaymentTypeCode&gt;
+                        &lt;PaymentTypeCode&gt;OT&lt;/PaymentTypeCode&gt;
                     &lt;/OfflinePayment&gt;
                 &lt;/PaymentMethod&gt;
             &lt;/PaymentProcessingDetails&gt;
@@ -795,7 +829,7 @@ Returns an `IATA_OrderViewRS` XML document with updated order details.
             &lt;OrgRole&gt;Seller&lt;/OrgRole&gt;
             &lt;ParticipatingOrg&gt;
                 &lt;Name&gt;Travel Agency XYZ&lt;/Name&gt;
-                &lt;OrgID&gt;Seller123&lt;/OrgID&gt;
+                &lt;OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/OrgID&gt;
             &lt;/ParticipatingOrg&gt;
         &lt;/DistributionChainLink&gt;
     &lt;/ns2:DistributionChain&gt;
@@ -862,9 +896,7 @@ Order not found.
 === "Curl"
 
     ```bash
-    curl -X POST https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/OrderChange \
-      -H "x-tenant: tenant-a" \
-      -H "x-SalesChannel: NDC" \
+    curl -X POST {NDC_GATEWAY_BASE_URL}/v21.3.5/OrderChange \
       -H "x-api-key: your-api-key-here" \
       -H "Content-Type: application/xml" \
       -d @orderchange-request.xml
@@ -875,7 +907,7 @@ Order not found.
 ### Processing Payment for On-Hold Booking
 
 1. Order must be in `DRAFT` status (created with `OrderCreate` without `PaymentFunctions`)
-2. Call `OrderChange` with `OrderID` and `PaymentFunctions`
+2. Call `OrderChange` with `OrderID` and `PaymentFunctions` (omit `PaymentFunctions` when the balance due is 0 — it is [autopaid](../NDC_PARTNER_GUIDE.md#zero-amount-autopayment))
 3. System processes payment and polls order status until `OPEN`
 4. Response returns confirmed order with tickets issued
 
@@ -894,7 +926,8 @@ Order not found.
 1. **Order Status**: For payment processing, order must be in `DRAFT` status.
 2. **Payment Processing**: The system automatically polls order status until tickets are issued (`OPEN` status).
 3. **Rebooking**: Use `ChangeOrderChoice` with new offers to rebook flights.
-4. **Payment Methods**: Supported payment types depend on airline configuration. OfflinePayment (`CA` / `DC` / `CC`) uses the normal gateway `OrderChange` URL; online **PaymentCard** credit-card payment uses the PCI Filter Push URL (see [`#orderchange-payment-credit-card`](#orderchange-payment-credit-card)).
+4. **Payment Methods**: Supported payment types depend on airline configuration. OfflinePayment (`CC` / `OT`) uses the normal gateway `OrderChange` URL; online **PaymentCard** credit-card payment uses the PCI Filter Push URL (see [`#orderchange-payment-credit-card`](#orderchange-payment-credit-card)).
 5. **Order ID**: Always use the `OrderID` from the original `OrderCreate` response.
 6. **Seat Changes**: Seat-based order changes include `SelectedSeat` with `ColumnID` and `SeatRowNumber`.
 7. **Ancillary Changes**: Service-based order changes include `SelectedALaCarteOfferItem` with `Qty`.
+8. **Zero amount (Autopayment)**: When the amount due is 0 — for example a free seat or SSR added by order, or an on-hold balance of 0 — send `OrderChange` **without `PaymentFunctions`**. The gateway pays the 0 amount with Autopayment, confirms the seat or SSR, and charges nothing. `PaymentFunctions` sent for a zero amount is ignored. See [Zero-amount orders (Autopayment)](../NDC_PARTNER_GUIDE.md#zero-amount-autopayment).

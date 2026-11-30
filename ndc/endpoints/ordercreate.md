@@ -5,7 +5,9 @@ title: Order Create (OrderCreate)
 
 # Order Create
 
-`POST` `https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/OrderCreate`
+`POST` `{NDC_GATEWAY_BASE_URL}/v21.3.5/OrderCreate`
+
+Obtain your assigned base URL and API key from GO7; see [Base URLs](../NDC_API.md#base-urls).
 
 ---
 
@@ -15,9 +17,9 @@ The Order Create API creates a new booking order based on selected offers from a
 
 ## Workflow (NDC API guide)
 
-**Step 3** ([workflow index](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/OrderCreate` · **`CreateOrder`** → **`AcceptSelectedQuotedOfferList`** using **`OfferRefID`** / **`OfferItemRefID`** / **`OwnerCode`** / **`PaxRefID`** from **OfferPriceRS** (for Phase 2 combined pricing, echo **`OfferID`** unchanged — it may be a colon-separated composite). Scenarios: **[`#ordercreate-pay-later`](#ordercreate-pay-later)**, **[`#ordercreate-instant-pay`](#ordercreate-instant-pay)**, **[`#ordercreate-combined-offer`](#ordercreate-combined-offer)**.
+**Step 3** ([workflow index](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/OrderCreate` · **`CreateOrder`** → **`AcceptSelectedQuotedOfferList`** using **`OfferRefID`** / **`OfferItemRefID`** / **`OwnerCode`** / **`PaxRefID`** from **OfferPriceRS** (for combined pricing, echo **`OfferID`** unchanged — it may be a colon-separated composite). Scenarios: **[`#ordercreate-pay-later`](#ordercreate-pay-later)**, **[`#ordercreate-instant-pay`](#ordercreate-instant-pay)**, **[`#ordercreate-deposit-payment`](#ordercreate-deposit-payment)**, **[`#ordercreate-combined-offer`](#ordercreate-combined-offer)**.
 
-See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesChannel`**, and **`x-api-key`**.
+See [Authentication](../NDC_API.md#http-headers) for **`x-api-key`**.
 
 ## Request
 
@@ -25,17 +27,19 @@ See [Authentication](../NDC_API.md#http-headers) for **`x-tenant`**, **`x-SalesC
 
 | Header | Purpose | Format | Required | Example |
 |--------|---------|--------|----------|---------|
-| `x-tenant` | Identifies the tenant/organization context for the request | String (e.g., `tenant-a`, `test-qa-rc`) | Yes | `x-tenant: test-qa-rc` |
-| `x-SalesChannel` | Specifies the sales channel (maps to account IDs per tenant configuration) | String (e.g., `NDC`, `IBE`) | Yes | `x-SalesChannel: NDC` |
 | `x-api-key` | API key for authenticating the request | String | Yes | `x-api-key: {x-api-key}` |
 | `Content-Type` | Request body media type | `application/xml` or `application/xml;charset=UTF-8` | Yes | `Content-Type: application/xml` |
 
-**Note:** The `x-SalesChannel` value is used to determine the account ID based on tenant configuration.
+**Note:** The `x-api-key` alone identifies the caller; the gateway resolves the account from it.
 
 ## Request Body
 
 The request body must be a valid `IATA_OrderCreateRQ` XML document following IATA NDC v21.3.5 standard.
+
+**Partner keys:** `DistributionChain` must name you: your Partner ID as `ParticipatingOrg/OrgID`, with the `OrgRole` your agreement allows. See [Partner identification (DistributionChain)](../NDC_API.md#partner-identification-distributionchain). On `OrderCreate` your own link can also carry `SalesAgent/SalesAgentID`, the agent user who sells the booking ([Sales agent](../NDC_API.md#partner-sales-agent)). A booking that will be paid from a deposit account on an AeroCRS airline, now or later, must be created with it ([Deposit payment](#ordercreate-deposit-payment)).
 - Each `<PaxList>`/`<Pax>` must be ordered by PassengerType in a strictly sequential ADT, CHD, INF
+**Message attributes:** send `PayloadAttributes` with a fresh `CorrelationID` on every request — both are required. The gateway echoes the block back unchanged, and your `CorrelationID` comes back as `Error/ErrorID` if the request fails. See [Message attributes (PayloadAttributes)](../NDC_API.md#payload-attributes).
+
 - Passenger `<PaxID>`'s number must be consecutive numbers
 
 ### OfferRefID shapes
@@ -44,7 +48,7 @@ Echo the `OfferID` from **OfferPriceRS** as `SelectedPricedOffer/OfferRefID` **w
 
 | Shape | `OfferRefID` | How items are classified |
 |-------|--------------|--------------------------|
-| **Composite** (Phase 2 combined pricing) | One `SelectedPricedOffer` with `flightOfferId[:serviceOfferId]*[:seatOfferId]*` (colon-separated UUIDs, flight first, then service offer id(s), then seat offer id(s)) | Split by item markers on the same offer: flight = no marker; SSR/service = `SelectedALaCarteOfferItem` + `Qty`; seat = `SelectedSeat` |
+| **Composite** (combined pricing) | One `SelectedPricedOffer` with `flightOfferId[:serviceOfferId]*[:seatOfferId]*` (colon-separated UUIDs, flight first, then service offer id(s), then seat offer id(s)) | Split by item markers on the same offer: flight = no marker; SSR/service = `SelectedALaCarteOfferItem` + `Qty`; seat = `SelectedSeat` |
 | **Separate offers** | One `SelectedPricedOffer` per role, each with a plain UUID (`flightOffer`, `serviceOffer`, `seatOffer`) | Same markers: seat = `SelectedSeat`; service = a-la-carte qty; flight = neither |
 | **Flight-only** | Plain UUID | Unchanged existing flow |
 
@@ -100,7 +104,7 @@ See **[Offer Price](offerprice.md)** for how the composite `OfferID` is produced
          &lt;ns2:OrgRole&gt;Seller&lt;/ns2:OrgRole&gt;
          &lt;ns2:ParticipatingOrg&gt;
             &lt;ns2:Name&gt;Travel Agency XYZ&lt;/ns2:Name&gt;
-            &lt;ns2:OrgID&gt;Seller123&lt;/ns2:OrgID&gt;
+            &lt;ns2:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/ns2:OrgID&gt;
          &lt;/ns2:ParticipatingOrg&gt;
       &lt;/ns2:DistributionChainLink&gt;
    &lt;/DistributionChain&gt;
@@ -237,7 +241,7 @@ See **[Offer Price](offerprice.md)** for how the composite `OfferID` is produced
 
 </details>
 
-Omit **`PaymentFunctions`** for pay-later: the order commonly returns **`DRAFT`** until paid. For **round-trip pay later**, add a second **`SelectedOfferItem`** for the inbound priced item.
+Omit **`PaymentFunctions`** for pay-later: the order commonly returns **`DRAFT`** until paid. **Zero amount:** when the total due is 0, the gateway pays it automatically ([Autopayment](../NDC_PARTNER_GUIDE.md#zero-amount-autopayment)) and the order returns **`OPEN`** instead. For **round-trip pay later**, add a second **`SelectedOfferItem`** for the inbound priced item.
 
 ### Instant Payment Booking
 {: #ordercreate-instant-pay}
@@ -254,7 +258,7 @@ Omit **`PaymentFunctions`** for pay-later: the order commonly returns **`DRAFT`*
          &lt;ns2:OrgRole&gt;Seller&lt;/ns2:OrgRole&gt;
          &lt;ns2:ParticipatingOrg&gt;
             &lt;ns2:Name&gt;Travel Agency XYZ&lt;/ns2:Name&gt;
-            &lt;ns2:OrgID&gt;Seller123&lt;/ns2:OrgID&gt;
+            &lt;ns2:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/ns2:OrgID&gt;
          &lt;/ns2:ParticipatingOrg&gt;
       &lt;/ns2:DistributionChainLink&gt;
    &lt;/DistributionChain&gt;
@@ -386,11 +390,21 @@ Omit **`PaymentFunctions`** for pay-later: the order commonly returns **`DRAFT`*
          &lt;/ns2:PaxList&gt;
       &lt;/ns2:DataLists&gt;
       &lt;ns2:PaymentFunctions&gt;
+         &lt;ns2:PaymentMethodCriteria&gt;
+             &lt;ns2:PaymentCriteriaAddlInfo&gt;
+                 &lt;ns2:PaymentOtherMethodAddlInfo&gt;
+                     &lt;ns2:Remark&gt;
+                         &lt;ns2:RemarkText&gt;ACCOUNT_REF:{{debitCreditAccount}}&lt;/ns2:RemarkText&gt;
+                     &lt;/ns2:Remark&gt;
+                 &lt;/ns2:PaymentOtherMethodAddlInfo&gt;
+             &lt;/ns2:PaymentCriteriaAddlInfo&gt;
+             &lt;ns2:PaymentTypeCode&gt;OT&lt;/ns2:PaymentTypeCode&gt;
+         &lt;/ns2:PaymentMethodCriteria&gt;
          &lt;ns2:PaymentProcessingDetails&gt;
             &lt;ns2:Amount CurCode=&quot;USD&quot;&gt;122.19&lt;/ns2:Amount&gt;
             &lt;ns2:PaymentMethod&gt;
                &lt;ns2:OfflinePayment&gt;
-                  &lt;ns2:PaymentTypeCode&gt;CA&lt;/ns2:PaymentTypeCode&gt;
+                  &lt;ns2:PaymentTypeCode&gt;OT&lt;/ns2:PaymentTypeCode&gt;
                &lt;/ns2:OfflinePayment&gt;
             &lt;/ns2:PaymentMethod&gt;
          &lt;/ns2:PaymentProcessingDetails&gt;
@@ -400,6 +414,67 @@ Omit **`PaymentFunctions`** for pay-later: the order commonly returns **`DRAFT`*
 </code></pre>
 
 </details>
+
+### Deposit payment on AeroCRS airlines
+{: #ordercreate-deposit-payment}
+
+Pay from your agency's **deposit account** on an AeroCRS airline. Send the [instant payment](#ordercreate-instant-pay) request with these two parts:
+
+1. **`SalesAgentID` on your own `DistributionChainLink`**: an AeroCRS agent user of the agency that owns the deposit. Place `SalesAgent` after `ParticipatingOrg`.
+2. **`OT` payment with the agency in `RemarkText`**: `ACCOUNT_REF:` followed by the AeroCRS **agency ID** that owns the deposit, for example `ACCOUNT_REF:71138`. The prefix is required (case-insensitive; a bare value is rejected with an NDC error). The ID alone pays from the deposit in the booking currency. To pay from the agency's deposit in another currency, send `ACCOUNT_REF:<agency ID>-<currency code>`, for example `ACCOUNT_REF:71138-EUR`.
+
+In `DistributionChain`:
+
+```xml
+<DistributionChain>
+    <ns2:DistributionChainLink>
+        <ns2:Ordinal>1</ns2:Ordinal>
+        <ns2:OrgRole>Seller</ns2:OrgRole>
+        <ns2:ParticipatingOrg>
+            <ns2:Name>Travel Agency XYZ</ns2:Name>
+            <ns2:OrgID>7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b</ns2:OrgID>
+        </ns2:ParticipatingOrg>
+        <ns2:SalesAgent>
+            <ns2:SalesAgentID>21175</ns2:SalesAgentID>
+        </ns2:SalesAgent>
+    </ns2:DistributionChainLink>
+</DistributionChain>
+```
+
+In `Request`, after `DataLists`:
+
+```xml
+<ns2:PaymentFunctions>
+    <ns2:PaymentMethodCriteria>
+        <ns2:PaymentCriteriaAddlInfo>
+            <ns2:PaymentOtherMethodAddlInfo>
+                <ns2:Remark>
+                    <ns2:RemarkText>ACCOUNT_REF:71138</ns2:RemarkText>
+                </ns2:Remark>
+            </ns2:PaymentOtherMethodAddlInfo>
+        </ns2:PaymentCriteriaAddlInfo>
+        <ns2:PaymentTypeCode>OT</ns2:PaymentTypeCode>
+    </ns2:PaymentMethodCriteria>
+    <ns2:PaymentProcessingDetails>
+        <ns2:Amount CurCode="EUR">385.43</ns2:Amount>
+        <ns2:PaymentMethod>
+            <ns2:OfflinePayment>
+                <ns2:PaymentTypeCode>OT</ns2:PaymentTypeCode>
+            </ns2:OfflinePayment>
+        </ns2:PaymentMethod>
+    </ns2:PaymentProcessingDetails>
+</ns2:PaymentFunctions>
+```
+
+**Rules**
+
+- **Send `SalesAgentID` on this `OrderCreate`.** AeroCRS accepts a deposit payment only for a booking that belongs to the agency, which means a booking created by one of the agency's agent users. Without `SalesAgentID` the booking does not belong to your agency, and the deposit payment is refused.
+- **It cannot be added later.** `SalesAgentID` on `OrderChange` is ignored.
+- **Pay later works too.** Create the order with `SalesAgentID` and without `PaymentFunctions` ([pay later](#ordercreate-pay-later)), then pay with `OT` in [Order Change → debit/credit account](orderchange.md#orderchange-payment-debit-credit-account). The agent user is stored with the booking when it is created.
+- **Use an agent user of the agency you pay with.** GO7 passes both IDs to AeroCRS unchanged and does not check them against your agreement.
+- **The airline must enable deposit payment for you.** Ask the airline or GO7 support before you go live.
+
+All rules for `SalesAgentID`, including when it has no effect: [Sales agent (SalesAgentID)](../NDC_API.md#partner-sales-agent).
 
 ### Combined offer (flight + seat and/or SSR)
 {: #ordercreate-combined-offer}
@@ -418,7 +493,7 @@ When **OfferPrice** returned a composite `OfferID` (flight priced with seat and/
          &lt;ns2:OrgRole&gt;Seller&lt;/ns2:OrgRole&gt;
          &lt;ns2:ParticipatingOrg&gt;
             &lt;ns2:Name&gt;Travel Agency XYZ&lt;/ns2:Name&gt;
-            &lt;ns2:OrgID&gt;Seller123&lt;/ns2:OrgID&gt;
+            &lt;ns2:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/ns2:OrgID&gt;
          &lt;/ns2:ParticipatingOrg&gt;
       &lt;/ns2:DistributionChainLink&gt;
    &lt;/DistributionChain&gt;
@@ -958,7 +1033,7 @@ Returns an `IATA_OrderViewRS` XML document with order confirmation details.
          &lt;OrgRole&gt;Seller&lt;/OrgRole&gt;
          &lt;ParticipatingOrg&gt;
             &lt;Name&gt;Travel Agency XYZ&lt;/Name&gt;
-            &lt;OrgID&gt;Seller123&lt;/OrgID&gt;
+            &lt;OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/OrgID&gt;
          &lt;/ParticipatingOrg&gt;
       &lt;/DistributionChainLink&gt;
    &lt;/ns2:DistributionChain&gt;
@@ -1002,9 +1077,7 @@ Invalid request format or missing required fields.
 === "Curl"
 
     ```bash
-    curl -X POST https://go7-api-gateway.prod.go7.io/ndc-gateway/v21.3.5/OrderCreate \
-      -H "x-tenant: tenant-a" \
-      -H "x-SalesChannel: NDC" \
+    curl -X POST {NDC_GATEWAY_BASE_URL}/v21.3.5/OrderCreate \
       -H "x-api-key: your-api-key-here" \
       -H "Content-Type: application/xml" \
       -d @ordercreate-request.xml
@@ -1012,15 +1085,16 @@ Invalid request format or missing required fields.
 
 ## Notes
 
-1. **Prerequisites**: You must first call `AirShopping` and `OfferPrice` to get offer references. For Phase 2 by-offer with seat/SSR, call offer-based **SeatAvailability** / **ServiceList**, then **OfferPrice**, then **OrderCreate**.
+1. **Prerequisites**: You must first call `AirShopping` and `OfferPrice` to get offer references. For by-offer with seat/SSR, call offer-based **SeatAvailability** / **ServiceList**, then **OfferPrice**, then **OrderCreate**.
 2. **Composite OfferRefID**: When OfferPrice priced flight with seat and/or SSR, echo the composite `OfferID` (`flightOfferId[:serviceOfferId]*[:seatOfferId]*`) unchanged as `OfferRefID`. Do not build or reorder components.
 3. **Selection markers**: Keep `SelectedALaCarteOfferItem` (SSR) and/or `SelectedSeat` on OrderCreate items so the gateway can split a composite offer; flight items carry neither marker.
 4. **Invalid composite**: Modified, expired, or incomplete composite components are rejected; the system does not create a partially completed order.
 5. **Pay Later vs Instant Payment**: 
    - Omit `PaymentFunctions` for pay-later (holding) bookings
-   - Include `PaymentFunctions` for instant payment (typical for Phase 2 by-offer with ancillaries)
+   - Include `PaymentFunctions` for instant payment (typical for by-offer with ancillaries)
 6. **Order Status**: 
    - Pay-later bookings return status `DRAFT` (on hold)
+   - Zero-total bookings without `PaymentFunctions` are autopaid and return `OPEN` ([Autopayment](../NDC_PARTNER_GUIDE.md#zero-amount-autopayment))
    - Instant payment bookings return status `OPEN` (confirmed)
-7. **Payment Processing**: For pay-later bookings, use `OrderChange` to process payment later.
+7. **Payment Processing**: For pay-later bookings, use `OrderChange` to process payment later. No payment step is needed when the total due is zero.
 8. **Order ID**: Save the `OrderID` from the response for future operations like `OrderRetrieve` or `OrderChange`.
