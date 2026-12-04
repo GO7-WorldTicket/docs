@@ -42,12 +42,12 @@ The request body must be a valid `IATA_AirShoppingRQ` XML document following IAT
 
 Optional **`OriginDestCriteria.CabinType`** filters offers by cabin (see [Cabin Type](../NDC_API.md#cabin-type)). Omit the block to search without a cabin filter. If it is present, NDC 21.3.5 requires both **`CabinTypeCode`** and **`PrefLevel/PrefLevelCode`**. Codes from all origin-destination pairs are merged into offer search `preferences.cabinTypes`; NDC then keeps only offers whose flight items match **Required** cabin codes **per origin-destination**. `Preferred` does not drop other cabins.
 
-Optional **`ResponseParameters/CurParameter/CurCode`** sets the currency for the offer prices, as a 3-letter ISO 4217 code (for example `THB`). Only the first `CurParameter` is used. Omit it to get prices in the airline's default currency.
+Optional **`ResponseParameters/CurParameter/CurCode`** sets the currency for the offer prices, as a 3-letter ISO 4217 code (for example `USD` or `EUR`). Only the first `CurParameter` is used. Omit it to get prices in the airline's default currency.
 
 <pre><code class="language-xml">
 &lt;cns:ResponseParameters&gt;
     &lt;cns:CurParameter&gt;
-        &lt;cns:CurCode&gt;THB&lt;/cns:CurCode&gt;
+        &lt;cns:CurCode&gt;USD&lt;/cns:CurCode&gt;
     &lt;/cns:CurParameter&gt;
 &lt;/cns:ResponseParameters&gt;
 </code></pre>
