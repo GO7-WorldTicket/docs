@@ -42,6 +42,18 @@ The request body must be a valid `IATA_AirShoppingRQ` XML document following IAT
 
 Optional **`OriginDestCriteria.CabinType`** filters offers by cabin (see [Cabin Type](../NDC_API.md#cabin-type)). Omit the block to search without a cabin filter. If it is present, NDC 21.3.5 requires both **`CabinTypeCode`** and **`PrefLevel/PrefLevelCode`**. Codes from all origin-destination pairs are merged into offer search `preferences.cabinTypes`; NDC then keeps only offers whose flight items match **Required** cabin codes **per origin-destination**. `Preferred` does not drop other cabins.
 
+Optional **`ResponseParameters/CurParameter/CurCode`** sets the currency for the offer prices, as a 3-letter ISO 4217 code (for example `USD` or `EUR`). Only the first `CurParameter` is used. Omit it to get prices in the airline's default currency.
+
+<pre><code class="language-xml">
+&lt;cns:ResponseParameters&gt;
+    &lt;cns:CurParameter&gt;
+        &lt;cns:CurCode&gt;USD&lt;/cns:CurCode&gt;
+    &lt;/cns:CurParameter&gt;
+&lt;/cns:ResponseParameters&gt;
+</code></pre>
+
+Place `ResponseParameters` inside `Request`, after `PaxList`.
+
 ### AirShopping — One-way trip
 {: #airshopping-one-way-trip}
 
@@ -6039,3 +6051,4 @@ The service list is informational content from the airline's catalogue. Whether 
 4. **Offer IDs**: Use the `OfferID` and `OfferItemID` from the response in subsequent `OfferPrice` requests.
 5. **Deeplink**: An offer may carry a booking link in `RichMedia` (`DescText` `DEEPLINK`). See [Booking deeplink](#booking-deeplink).
 6. **Fare brands**: A branded offer item carries one price-less `Service` for each service its brand includes, linked to a `ServiceDefinition` in `DataLists`. See [Fare brands](#fare-brands).
+7. **Currency**: Send `ResponseParameters/CurParameter/CurCode` to choose the price currency; without it, prices come in the airline's default currency. See [Request Body](#request-body).

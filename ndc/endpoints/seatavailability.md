@@ -366,6 +366,18 @@ Invalid request format or missing required fields.
 
 </details>
 
+#### Other errors
+
+| Situation | IATA code | HTTP | Notes |
+|-----------|-----------|------|-------|
+| Your Partner Agreement does not allow seat reservation | `915` "No action - cannot support function" | `403` | The text names the capability and may include a reference code such as `PA-SEAT-001`. |
+| Offer or order not found, expired, not issued to your account, or not eligible | `913` "Item/data not found" | `404`, `410` or `422` | An offer or order that was not issued to you answers `404`. |
+| Invalid request | `12` "Invalid value" | `400` | Field details are included where available. |
+| Any other failure | `911` | `5xx` (`403` if the partner ID in your access token is not valid) | Retry later; contact support if it persists. |
+
+**Segments without a free seat.** When some flight segments have no free seat, the seat maps are still returned, with one `Warning` (code `913`) per such segment, referencing its `PaxSegmentID`. When no segment has a free seat, the response is error `913`.
+
+
 ## Code Examples
 
 === "Curl"
