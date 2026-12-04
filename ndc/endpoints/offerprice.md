@@ -59,7 +59,7 @@ Rules:
 
 - Exactly **one** flight `SelectedOffer` is required when combining with services or seats.
 - Service `Qty` must be **1** (omit → treated as 1; `Qty ≠ 1` → `INVALID_VALUE` / 12). Seats have **no** `Qty`.
-- Combined pricing (service / seat) is dark-launched per tenant (`service-enabled` / `seat-enabled`). When a category is disabled for the tenant, those selections are ignored and the gateway falls back to flight-only pricing.
+- Whether you may price services or seats is decided by your Partner Agreement with the airline, for the offer's airline and sales channel. If the agreement explicitly disallows it, the request is refused with IATA error `915` ("No action - cannot support function"), HTTP `403`, and the text `Partner agreement does not allow services` or `Partner agreement does not allow seat reservation`. If the agreement does not say (no matching agreement, or the setting is not defined), services and seats are allowed. Flight-only requests are not affected.
 
 ### OfferPrice — One-way trip
 {: #offerprice-one-way-trip}
@@ -674,6 +674,6 @@ Invalid request format, missing required fields, or business validation failures
 3. **Prerequisites (with seat):** Call offer-based `SeatAvailability`, then include a second `SelectedOffer` with `SelectedSeat` (`ColumnID` + `SeatRowNumber`).
 4. **Combined total:** `PricedOffer.TotalPrice` is flight price plus selected service and seat prices. Free/zero-price extras still appear as line items.
 5. **Passenger eligibility:** `PaxRefID` on service/seat items must match the eligible passenger on that offer item.
-6. **Feature flags:** Combined service/seat pricing requires tenant `service-enabled` / `seat-enabled` (global defaults may be off).
+6. **Partner Agreement:** Combined service/seat pricing requires that your Partner Agreement does not disallow services / seat reservation; otherwise the request fails with `915` (HTTP `403`).
 7. **Use in OrderCreate:** Echo `PricedOffer/OfferID` as `OfferRefID` (plain UUID for flight-only; composite when extras were priced). Pass the same selection markers (`SelectedALaCarteOfferItem` / `SelectedSeat`) when creating the order from the priced offer.
 8. **Fare brands:** A branded flight offer item keeps its brand services as price-less `Service` elements. They add nothing to `PricedOffer.TotalPrice`, and `OrderCreate` does not reference them. See [Fare brands](#fare-brands).
