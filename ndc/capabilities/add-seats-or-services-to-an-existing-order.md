@@ -7,13 +7,13 @@ title: Add seats or services to an existing order
 
 **Definition.** Add a seat or an ancillary service to an order that already exists, and pay for it.
 
-**Preconditions.** An existing order, and the current `PaxID` values read from `OrderRetrieve`.
+**Preconditions.** An existing order, and the current `PaxID` values read from `OrderRetrieve`. Your Partner Agreement with the airline must not disallow services (for a service) or seat reservation (for a seat); this applies to `OrderQuote` and to `OrderChange` add seat / add service.
 
 **Process.** `SeatAvailability` or `ServiceList` (order context) → `OrderQuote` → `OrderChange` → `OrderRetrieve`
 
 **Post condition.**
 - *Success:* the seat or service is attached to the order and paid.
-- *Failure:* the seat was taken in the meantime (error 486), or the selected offer item no longer applies to that passenger.
+- *Failure:* the Partner Agreement disallows the service or seat (error 915, HTTP 403); the seat was taken in the meantime (error 486), or the selected offer item no longer applies to that passenger.
 
 **Messages.** [Seat Availability → by order](../endpoints/seatavailability.md#seatavailability-by-order), [Service List → by order](../endpoints/servicelist.md#servicelist-by-order), [Order Quote](../endpoints/orderquote.md), [Order Change](../endpoints/orderchange.md).
 

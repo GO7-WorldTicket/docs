@@ -7,13 +7,13 @@ title: Shop for ancillary services
 
 **Definition.** List the ancillary services (bags, meals and other SSRs) available either for an offer you have not yet ordered, or for an order that already exists.
 
-**Preconditions.** *By offer:* an `OfferID` from `AirShopping`. *By order:* an existing `OrderID`.
+**Preconditions.** *By offer:* an `OfferID` from `AirShopping`. *By order:* an existing `OrderID`. Your Partner Agreement with the airline must not disallow services.
 
 **Process.** `ServiceList`
 
 **Post condition.**
 - *Success:* service offers with their `OfferItemRefID` values and prices.
-- *Failure:* no services configured for the flight returns an empty list.
+- *Failure:* the Partner Agreement disallows services (error 915, HTTP 403); no services available for the flight returns error 913.
 
 **Messages.** [Service List](../endpoints/servicelist.md) — [by offer](../endpoints/servicelist.md#servicelist-by-offer), [by order](../endpoints/servicelist.md#servicelist-by-order).
 

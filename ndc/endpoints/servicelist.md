@@ -309,6 +309,18 @@ Invalid request format or missing required fields.
 
 </details>
 
+#### Other errors
+
+| Situation | IATA code | HTTP | Notes |
+|-----------|-----------|------|-------|
+| Your Partner Agreement does not allow services | `915` "No action - cannot support function" | `403` | The text names the capability and may include a reference code such as `PA-ANC-001`. |
+| Offer or order not found, expired, not issued to your account, or not eligible | `913` "Item/data not found" | `404`, `410` or `422` | An offer or order that was not issued to you answers `404`. |
+| Invalid request | `12` "Invalid value" | `400` | Field details are included where available. |
+| Any other failure | `911` | `5xx` (`403` if the partner ID in your access token is not valid) | Retry later; contact support if it persists. |
+
+A `ServiceList` with no services available still returns `913`.
+
+
 ## Code Examples
 
 === "Curl"

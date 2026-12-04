@@ -7,13 +7,13 @@ title: Shop for seats
 
 **Definition.** Retrieve the seat map and seat prices, either for an offer you have not yet ordered or for an existing order.
 
-**Preconditions.** *By offer:* an `OfferID` from `AirShopping`. *By order:* an existing `OrderID`.
+**Preconditions.** *By offer:* an `OfferID` from `AirShopping`. *By order:* an existing `OrderID`. Your Partner Agreement with the airline must not disallow seat reservation.
 
 **Process.** `SeatAvailability`
 
 **Post condition.**
 - *Success:* a seat map with per-seat offer items and prices.
-- *Failure:* a requested seat that is no longer free returns error 486 when you try to take it.
+- *Failure:* the Partner Agreement disallows seat reservation (error 915, HTTP 403); a requested seat that is no longer free returns error 486 when you try to take it.
 
 **Messages.** [Seat Availability](../endpoints/seatavailability.md) — [by offer](../endpoints/seatavailability.md#seatavailability-by-offer), [by order](../endpoints/seatavailability.md#seatavailability-by-order).
 
