@@ -203,7 +203,7 @@ Two **`OriginDestCriteria`** blocks (outbound + inbound).
 
 ### Currency selection
 
-To request offers in EUR, add this block inside `Request` immediately after `PaxList`. If your request already contains `ResponseParameters`, add only the `CurParameter` block inside it. Use the same namespace prefix as `ResponseParameters`, or omit the prefix if it uses the default namespace.
+To request offers in EUR, add this block inside `Request` after `PaxList` in either example above. If you send `PayloadRestrictions` or `PaymentFunctions`, place `ResponseParameters` after those elements.
 
 ```xml
 <cns:ResponseParameters xmlns:cns="http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes">
@@ -212,6 +212,8 @@ To request offers in EUR, add this block inside `Request` immediately after `Pax
     </cns:CurParameter>
 </cns:ResponseParameters>
 ```
+
+If you already send `ResponseParameters`, add only `CurParameter` after any `BDC` and before other preferences such as `LangUsage`. Use the same namespace prefix as `ResponseParameters`, or omit the prefix if it uses the default namespace.
 
 The requested currency overrides the airline’s default for this search only. If you omit `CurParameter`, the airline’s default applies regardless of the departure country. Ask your GO7 integration contact which currencies the airline enables for your sales channel.
 
