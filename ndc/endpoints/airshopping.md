@@ -42,6 +42,8 @@ The request body must be a valid `IATA_AirShoppingRQ` XML document following IAT
 
 Optional **`OriginDestCriteria.CabinType`** filters offers by cabin (see [Cabin Type](../NDC_API.md#cabin-type)). Omit the block to search without a cabin filter. If it is present, NDC 21.3.5 requires both **`CabinTypeCode`** and **`PrefLevel/PrefLevelCode`**. Codes from all origin-destination pairs are merged into offer search `preferences.cabinTypes`; NDC then keeps only offers whose flight items match **Required** cabin codes **per origin-destination**. `Preferred` does not drop other cabins.
 
+To request a specific currency for a one-way or round-trip search, see [Currency selection](#currency-selection).
+
 ### AirShopping — One-way trip
 {: #airshopping-one-way-trip}
 
@@ -198,6 +200,39 @@ Two **`OriginDestCriteria`** blocks (outbound + inbound).
 </code></pre>
 
 </details>
+
+### Currency selection
+
+To request offers in EUR, add this block inside `Request` after `PaxList` in either example above. If you send `PayloadRestrictions` or `PaymentFunctions`, place `ResponseParameters` after those elements.
+
+```xml
+<cns:ResponseParameters xmlns:cns="http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes">
+    <cns:CurParameter>
+        <cns:CurCode>EUR</cns:CurCode>
+    </cns:CurParameter>
+</cns:ResponseParameters>
+```
+
+If you already send `ResponseParameters`, add only `CurParameter` after any `BDC` and before other preferences such as `LangUsage`. Use the same namespace prefix as `ResponseParameters`, or omit the prefix if it uses the default namespace.
+
+The requested currency overrides the airline’s default for this search only. If you omit `CurParameter`, the airline’s default applies regardless of the departure country. Ask your GO7 integration contact which currencies the airline enables for your sales channel.
+
+For example, suppose the airline’s default is USD and your sales channel supports EUR.
+
+| What you send | What to expect |
+| --- | --- |
+| `EUR` | The search returns offers priced in EUR when available. |
+| No currency, even immediately after a search in EUR | The search uses USD, even for a flight departing from Athens. |
+| A currency disabled for the airline or your sales channel | HTTP 400 with NDC error code `911`. |
+| An enabled currency for which the airline’s reservation system returns no fares | You may receive HTTP 200 with no offers. |
+
+In `IATA_AirShoppingRS`, check the `CurCode` attribute on each offer’s `TotalPrice/TotalAmount`. This example shows a total of EUR 125.00.
+
+```xml
+<cns:TotalPrice xmlns:cns="http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes">
+    <cns:TotalAmount CurCode="EUR">125.00</cns:TotalAmount>
+</cns:TotalPrice>
+```
 
 ## Response
 
