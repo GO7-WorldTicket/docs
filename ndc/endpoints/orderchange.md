@@ -16,7 +16,7 @@ Obtain your assigned base URL and API key from GO7; see [Base URLs](../NDC_API.m
 The Order Change API processes modifications to existing orders. It can be used to:
 - Process payment for on-hold (DRAFT status) bookings
 - Rebook flights with new offers
-- Cancel segments
+- Cancel a whole booking or one or more segments ([Cancel a whole booking or a segment](#orderchange-cancel))
 - Add or remove services
 
 The API validates the order status, processes the changes, and returns the updated order details.
@@ -25,7 +25,7 @@ The API validates the order status, processes the changes, and returns the updat
 
 ## Workflow (NDC API guide)
 
-**Step 9** ([workflow index](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/OrderChange` · settle payment on **`DRAFT`**, or **`ChangeOrderChoice`** + **`PaymentFunctions`** after a quote ([**Rebook with New Offers**](#orderchange-rebook)). After success, call **OrderRetrieve** before the next process. Fragments: **[`#orderchange-payment-on-hold`](#orderchange-payment-on-hold)**, **[`#orderchange-payment-credit`](#orderchange-payment-credit)**, **[`#orderchange-payment-debit-credit-account`](#orderchange-payment-debit-credit-account)**, **[`#orderchange-payment-credit-card`](#orderchange-payment-credit-card)**, **[`#orderchange-rebook`](#orderchange-rebook)**, **[`#orderchange-rebook-seat-with-payment`](#orderchange-rebook-seat-with-payment)**, **[`#orderchange-rebook-ancillary-with-payment`](#orderchange-rebook-ancillary-with-payment)**.
+**Step 9** ([workflow index](../NDC_API.md#ndc-for-offers--orders-workflow)). `POST …/OrderChange` · settle payment on **`DRAFT`**, or **`ChangeOrderChoice`** + **`PaymentFunctions`** after a quote ([**Rebook with New Offers**](#orderchange-rebook)). After success, call **OrderRetrieve** before the next process. Fragments: **[`#orderchange-payment-on-hold`](#orderchange-payment-on-hold)**, **[`#orderchange-payment-credit`](#orderchange-payment-credit)**, **[`#orderchange-payment-debit-credit-account`](#orderchange-payment-debit-credit-account)**, **[`#orderchange-payment-credit-card`](#orderchange-payment-credit-card)**, **[`#orderchange-rebook`](#orderchange-rebook)**, **[`#orderchange-rebook-seat-with-payment`](#orderchange-rebook-seat-with-payment)**, **[`#orderchange-rebook-ancillary-with-payment`](#orderchange-rebook-ancillary-with-payment)**, **[`#orderchange-cancel`](#orderchange-cancel)**.
 
 See [Authentication](../NDC_API.md#http-headers) for **`x-api-key`** on gateway XML calls.
 
@@ -441,6 +441,79 @@ Use this path for **online credit card** payment with 3DS. Post `IATA_OrderChang
                 &lt;/PaymentMethod&gt;
             &lt;/PaymentProcessingDetails&gt;
         &lt;/PaymentFunctions&gt;
+    &lt;/Request&gt;
+&lt;/IATA_OrderChangeRQ&gt;
+</code></pre>
+
+</details>
+
+### Cancel a whole booking or a segment
+{: #orderchange-cancel}
+
+A cancellation is two calls. First call **[OrderReshop](orderreshop.md)** to get a cancel offer, then call `OrderChange` to accept it. There is no `OrderQuote` step and no `PaymentFunctions`. Any refund is settled by the airline according to the fare conditions.
+
+| You want to cancel | OrderReshop request | OrderChange request |
+|---|---|---|
+| The whole booking | `UpdateOrder/CancelOrderRef` with the `OrderID` — see [Cancel Order](orderreshop.md#orderreshop-cancel-order) | `ChangeOrderChoice/AcceptCancelledOffer` (below) |
+| One or more segments | `UpdateOrder/ReshopOrder/ReshopOrderChoice/ServiceOrder/DeleteOrderItem` for each flight `OrderItemRefID` to remove, with `RespendInd` = `false` — see [Cancel Segments](orderreshop.md#orderreshop-cancel-segment) | `ChangeOrderChoice/AcceptCancelledOffer` (below) — the same request |
+
+Put the cancel offer from the `OrderReshopRS` into `AcceptCancelledOffer`:
+
+| Element | Value |
+|---|---|
+| `AcceptCancelledOffer/OfferID` | `ReshopResults/ReshopOffers/Offer/OfferID` from the `OrderReshopRS` |
+| `AcceptCancelledOffer/OwnerCode` | The airline code of the order |
+| `Order/OrderID` | The order being cancelled |
+
+**What can be cancelled**
+
+- Only a **paid, confirmed** order can be cancelled. An order on hold (not yet paid) is refused at `OrderReshop` with `Order is not paid : <OrderID>`. Pay it first or let it expire at its payment time limit.
+- Cancel **flights**, not single services. `DeleteOrderItem` accepts flight order items only. A seat or SSR item id is refused with `Some requestOrderItemIds do not match existing OrderFlightItems`. A cancelled flight takes its seats and services with it.
+- A segment cancel must cover the whole journey it belongs to. Send every flight item of a connecting journey together.
+- **AeroCRS** cancels whole bookings only. A segment cancel is refused at `OrderReshop` with `AeroCRS cancels whole bookings only…`. AeroCRS can also refuse a whole-booking cancel with `Booking modification is not allowed for this booking` when a passenger holds a special service that the airline marked as blocking changes. Handle these bookings outside the NDC API. See [Availability by PSS](../NDC_PARTNER_GUIDE.md#availability-by-pss).
+- **Virtual Interline** bookings cannot be cancelled through the NDC API yet. Ask the airline to cancel them.
+
+After a whole-booking cancel the order status is `CLOSED` and no further `OrderChange` is accepted. After a segment cancel the order stays `OPEN` with the remaining flights. Call [OrderRetrieve](orderretrieve.md) to read the result.
+
+<details>
+<summary>Request Payload</summary>
+
+<pre><code class="language-xml">
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot; standalone=&quot;yes&quot;?&gt;
+&lt;IATA_OrderChangeRQ
+        xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersMessage&quot;&gt;
+    &lt;DistributionChain&gt;
+        &lt;DistributionChainLink xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;
+            &lt;Ordinal&gt;1&lt;/Ordinal&gt;
+            &lt;OrgRole&gt;Seller&lt;/OrgRole&gt;
+            &lt;ParticipatingOrg&gt;
+                &lt;Name&gt;Travel Agency XYZ&lt;/Name&gt;
+                &lt;OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/OrgID&gt;
+            &lt;/ParticipatingOrg&gt;
+        &lt;/DistributionChainLink&gt;
+    &lt;/DistributionChain&gt;
+    &lt;PayloadAttributes&gt;
+        &lt;CorrelationID xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;{{$randomUUID}}&lt;/CorrelationID&gt;
+        &lt;Timestamp xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;2026-05-07T13:35:51.653+07:00&lt;/Timestamp&gt;
+        &lt;TrxID xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;TRX-123456791&lt;/TrxID&gt;
+        &lt;VersionNumber xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;21.3&lt;/VersionNumber&gt;
+    &lt;/PayloadAttributes&gt;
+    &lt;POS&gt;
+        &lt;Country xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;
+            &lt;CountryCode&gt;FR&lt;/CountryCode&gt;
+        &lt;/Country&gt;
+    &lt;/POS&gt;
+    &lt;Request&gt;
+        &lt;ChangeOrderChoice xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;
+            &lt;AcceptCancelledOffer&gt;
+                &lt;OfferID&gt;67c421d7-3998-4250-825d-f5d05f9b5311&lt;/OfferID&gt;
+                &lt;OwnerCode&gt;W2&lt;/OwnerCode&gt;
+            &lt;/AcceptCancelledOffer&gt;
+        &lt;/ChangeOrderChoice&gt;
+        &lt;Order xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;
+            &lt;OrderID&gt;d14a8d0c-74a6-4c3c-801b-8f9e17cf21c6&lt;/OrderID&gt;
+            &lt;OwnerCode&gt;W2&lt;/OwnerCode&gt;
+        &lt;/Order&gt;
     &lt;/Request&gt;
 &lt;/IATA_OrderChangeRQ&gt;
 </code></pre>
@@ -920,6 +993,13 @@ Order not found.
 5. Use `SelectedSeat` for seat changes in the order flow
 6. Use `SelectedALaCarteOfferItem` for ancillary/service changes in the order flow
 7. Response returns updated order
+
+### Cancelling
+
+1. Order must be paid and confirmed (`OPEN`)
+2. Call `OrderReshop` with `CancelOrderRef` (whole booking) or `DeleteOrderItem` (segments) to get the cancel offer
+3. Call `OrderChange` with `AcceptCancelledOffer` and the cancel offer's `OfferID` — no `OrderQuote`, no `PaymentFunctions`
+4. Call `OrderRetrieve`: a whole-booking cancel returns `CLOSED`; a segment cancel leaves the remaining flights `OPEN`
 
 ## Notes
 

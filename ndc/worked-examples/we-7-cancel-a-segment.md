@@ -11,13 +11,13 @@ Postman: `UseCase/Manage booking - Cancel/Cancel Segment`
 
 **Sequence.** `OrderRetrieve` → `OrderReshop` → `OrderChange` → `OrderRetrieve`
 
-**Preconditions.** An order with more than one flight.
+**Preconditions.** A paid, confirmed order with more than one flight. An order on hold cannot be cancelled.
 
 | Step | Message | Send | Get back | Carry forward |
 |---|---|---|---|---|
 | 1 | [OrderRetrieve](../endpoints/orderretrieve.md#orderretrieve-by-order-id) | `OrderID` | Current order | **`OrderItemRefID` of the part to remove** |
-| 2 | [OrderReshop](../endpoints/orderreshop.md#orderreshop-cancel-order) | `OrderID` and the `OrderItemRefID` to cancel | Cancel offer for that item | `OfferRefID`, `OfferItemRefID` |
-| 3 | [OrderChange](../endpoints/orderchange.md) | The accepted cancel offer | Order with the segment removed | `OrderID` |
+| 2 | [OrderReshop](../endpoints/orderreshop.md#orderreshop-cancel-segment) | `OrderID` and the flight `OrderItemRefID`s to cancel | Cancel offer for those items | Cancel offer `OfferID` |
+| 3 | [OrderChange](../endpoints/orderchange.md#orderchange-cancel) | The accepted cancel offer | Order with the segment removed | `OrderID` |
 | 4 | [OrderRetrieve](../endpoints/orderretrieve.md#orderretrieve-by-order-id) | `OrderID` | Remaining itinerary | — |
 
 **Outcome.** The selected segment is removed and the rest of the order is untouched.

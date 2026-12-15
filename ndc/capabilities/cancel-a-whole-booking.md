@@ -7,7 +7,7 @@ title: Cancel a whole booking
 
 **Definition.** Cancel every flight on an order and settle the result.
 
-**Preconditions.** An existing order and current `PaxID` values.
+**Preconditions.** A paid, confirmed order and current `PaxID` values. An order on hold cannot be cancelled.
 
 **Process.** `OrderRetrieve` → `OrderReshop` → `OrderChange` → `OrderRetrieve`
 
@@ -15,7 +15,7 @@ title: Cancel a whole booking
 - *Success:* the order is cancelled.
 - *Failure:* the fare does not permit cancellation, or the order is already cancelled.
 
-**Messages.** [Order Reshop → Cancel order](../endpoints/orderreshop.md#orderreshop-cancel-order), [Order Change](../endpoints/orderchange.md).
+**Messages.** [Order Reshop → Cancel order](../endpoints/orderreshop.md#orderreshop-cancel-order), [Order Change → Cancel](../endpoints/orderchange.md#orderchange-cancel).
 
 **Notes.** This flow has no `OrderQuote` — `OrderChange` accepts the cancel offer from `OrderReshop` directly.
 
