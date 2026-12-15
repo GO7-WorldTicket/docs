@@ -11,20 +11,20 @@ Postman: `UseCase/Manage booking - Cancel/Cancel Booking`
 
 **Sequence.** `OrderRetrieve` → `OrderReshop` → `OrderChange` → `OrderRetrieve`
 
-**Preconditions.** An existing order that the fare permits cancelling.
+**Preconditions.** A paid, confirmed order that the fare permits cancelling. An order on hold cannot be cancelled.
 
 **Availability.** SMS and AeroCRS; see [Availability by PSS](../NDC_PARTNER_GUIDE.md#availability-by-pss).
 
 | Step | Message | Send | Get back | Carry forward |
 |---|---|---|---|---|
 | 1 | [OrderRetrieve](../endpoints/orderretrieve.md#orderretrieve-by-order-id) | `OrderID` | Current order | `PaxID`, `OrderItemRefID` |
-| 2 | [OrderReshop](../endpoints/orderreshop.md#orderreshop-cancel-order) | `OrderID` and the cancel request | Cancel offer | `OfferRefID`, `OfferItemRefID` |
-| 3 | [OrderChange](../endpoints/orderchange.md) | `OrderID` and the cancel offer from step 2 (`OfferRefID`, `OfferItemRefID`) | Cancelled order | `OrderID` |
+| 2 | [OrderReshop](../endpoints/orderreshop.md#orderreshop-cancel-order) | `OrderID` and the cancel request | Cancel offer | Cancel offer `OfferID` |
+| 3 | [OrderChange](../endpoints/orderchange.md#orderchange-cancel) | `OrderID` and the cancel offer `OfferID` from step 2 in `AcceptCancelledOffer` | Cancelled order | `OrderID` |
 | 4 | [OrderRetrieve](../endpoints/orderretrieve.md#orderretrieve-by-order-id) | `OrderID` | Cancelled order view | — |
 
 **Outcome.** Every flight on the order is cancelled.
 
-**Watch out for.** This flow has no quote step — carry the step 2 offer references straight into step 3.
+**Watch out for.** This flow has no quote step — carry the step 2 cancel offer `OfferID` straight into step 3.
 
 ---
 

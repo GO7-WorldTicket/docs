@@ -197,6 +197,55 @@ Set the passenger fields that need to change under **`UpdatePaxName`**. The resp
 
 </details>
 
+The response carries the cancel offer in `ReshopResults/ReshopOffers/Offer`. Pass its `OfferID` to [OrderChange → Cancel](orderchange.md#orderchange-cancel). Only a paid, confirmed order returns a cancel offer; an order on hold is refused with `Order is not paid : <OrderID>`.
+
+### Cancel Segments
+{: #orderreshop-cancel-segment}
+
+Send one `DeleteOrderItem` per flight `OrderItemRefID` to remove (read them from [OrderRetrieve](orderretrieve.md)), with `RespendInd` = `false` and no `AddOfferItems`. Send every flight item of a connecting journey together. Seat and SSR items cannot be cancelled on their own. On AeroCRS this request is refused: AeroCRS cancels whole bookings only.
+
+<details>
+<summary>Request Payload</summary>
+
+<pre><code class="language-xml">
+&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot; standalone=&quot;yes&quot;?&gt;
+&lt;IATA_OrderReshopRQ xmlns=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersMessage&quot; xmlns:ns2=&quot;http://www.iata.org/IATA/2015/EASD/00/IATA_OffersAndOrdersCommonTypes&quot;&gt;
+    &lt;DistributionChain&gt;
+        &lt;ns2:DistributionChainLink&gt;
+            &lt;ns2:Ordinal&gt;1&lt;/ns2:Ordinal&gt;
+            &lt;ns2:OrgRole&gt;Seller&lt;/ns2:OrgRole&gt;
+            &lt;ns2:ParticipatingOrg&gt;
+                &lt;ns2:Name&gt;Travel Agency XYZ&lt;/ns2:Name&gt;
+                &lt;ns2:OrgID&gt;7f9c2b1e-3a4d-4e5f-8a6b-1c2d3e4f5a6b&lt;/ns2:OrgID&gt;
+            &lt;/ns2:ParticipatingOrg&gt;
+        &lt;/ns2:DistributionChainLink&gt;
+    &lt;/DistributionChain&gt;
+    &lt;PayloadAttributes&gt;
+        &lt;ns2:CorrelationID&gt;{{$randomUUID}}&lt;/ns2:CorrelationID&gt;
+        &lt;ns2:Timestamp&gt;2026-05-07T13:35:51.653+07:00&lt;/ns2:Timestamp&gt;
+        &lt;ns2:TrxID&gt;TRX-123456790&lt;/ns2:TrxID&gt;
+        &lt;ns2:VersionNumber&gt;21.3&lt;/ns2:VersionNumber&gt;
+    &lt;/PayloadAttributes&gt;
+    &lt;Request&gt;
+        &lt;ns2:OrderRefID&gt;d14a8d0c-74a6-4c3c-801b-8f9e17cf21c6&lt;/ns2:OrderRefID&gt;
+        &lt;ns2:UpdateOrder&gt;
+            &lt;ns2:ReshopOrder&gt;
+                &lt;ns2:ReshopOrderChoice&gt;
+                    &lt;ns2:ServiceOrder&gt;
+                        &lt;ns2:DeleteOrderItem&gt;
+                            &lt;ns2:OrderItemRefID&gt;94561728-0e22-4379-b38d-8e556070f883&lt;/ns2:OrderItemRefID&gt;
+                            &lt;ns2:RespendInd&gt;false&lt;/ns2:RespendInd&gt;
+                        &lt;/ns2:DeleteOrderItem&gt;
+                    &lt;/ns2:ServiceOrder&gt;
+                &lt;/ns2:ReshopOrderChoice&gt;
+            &lt;/ns2:ReshopOrder&gt;
+        &lt;/ns2:UpdateOrder&gt;
+    &lt;/Request&gt;
+&lt;/IATA_OrderReshopRQ&gt;
+</code></pre>
+
+</details>
+
 ## Response
 
 ### Success Response (200 OK)
