@@ -311,6 +311,8 @@ If your API key identifies a **partner**, every NDC message must name you in `Di
 | Sales and Network | `Seller` or `Distributor` |
 | Marketplace / Tour Operator only | Any (only the Active-agreement check applies) |
 
+The role follows the agreement **type**, not its sales channel. An agreement on the **OTA Network** or **MSE Network** channel is normally a Network agreement, so you send `Distributor`. If your account manager set it up as a Sales agreement, send `Seller`. Ask them if you are not sure which type you have.
+
 - You need at least one **Active** agreement with an airline you may sell.
 - Links with `OrgRole` `Carrier` never count as your link. `Name` is not checked.
 - Your agreements always come from your API key. Nothing in the request changes which agreements or offers are used.
