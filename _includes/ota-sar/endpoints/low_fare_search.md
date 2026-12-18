@@ -21,6 +21,28 @@ curl -X POST \
     -H 'x-api-key: {api-key}' \
     -H 'local-name: {local_name}' \
 ```
+
+#### Search window
+
+Each `originDestinationInformation[].departureDateTime` sets the dates to search:
+
+| Field          | Format                | Description                                         | Example      |
+|----------------|-----------------------|-----------------------------------------------------|--------------|
+| `value`        | `YYYY-MM-DD`          | Departure date                                      | `2025-05-31` |
+| `windowBefore` | ISO 8601 period       | Days before the departure date to include           | `P0D`        |
+| `windowAfter`  | ISO 8601 period       | Days after the departure date to include            | `P0D`        |
+
+The search period runs from `value - windowBefore` to `value + windowAfter`, with both days counted. It must not be longer than the maximum search period, which is currently **1 day**: the departure date only. Send `windowBefore` and `windowAfter` as `P0D`. To search more dates, send one request per date.
+
+The limit applies to each `originDestinationInformation` entry on its own, so a round trip may search one date for the outbound and one date for the inbound.
+
+A request over the limit is rejected before it reaches HHR, with 422 and error code `"15"` (Invalid date). See [Lowfare Search Error Message](#lowfare-search-error-message).
+
+<pre>
+<b>Note</b>: GO7 sends each search to HHR once and does not resend it when HHR is slow or times out.
+HHR takes much longer for each extra day in the window, so keep the window to the departure date.
+</pre>
+
 #### AirLowFareSearchRQ for Sold-out Segments
 <details>
   <summary>Request Payload</summary>
@@ -28458,6 +28480,12 @@ Send one origin–destination option for a one-way search. The [one-way request 
 
 <h4>422 - No availability for the requested itinerary</h4>
 <p>If HHR reports that the available results cannot satisfy the requested itinerary, the OTA API returns 422 Unprocessable Entity with error code <code>"322"</code> (No availability). For example, only one leg may be available for a round-trip request.</p>
+
+<h4>422 - Search date range too long</h4>
+<p>If the search period of any <code>originDestinationInformation</code> entry, from <code>value - windowBefore</code> to <code>value + windowAfter</code>, is longer than the maximum search period (currently 1 day), the OTA API returns 422 Unprocessable Entity with error code <code>"15"</code> (Invalid date). The search is not sent to HHR. See <a href="#search-window">Search window</a>.</p>
+<pre>
+Search date range exceeds the maximum allowed period of 1 days. Please adjust the windowBefore and/or windowAfter values and resubmit your request.
+</pre>
 
 <h4>502 - Cannot get priced itineraries data</h4>
 <pre>
