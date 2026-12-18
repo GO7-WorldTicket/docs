@@ -1,6 +1,13 @@
 {% capture sar_document %}
 ## Changelog
 
+### 2026-12-18
+
+#### Limit the low fare search window
+- `OTA_AirLowFareSearchRQ` now rejects a search whose period, from `departureDateTime.value - windowBefore` to `value + windowAfter` (both days counted), is longer than the maximum search period. The maximum is currently 1 day, the departure date only, so send `windowBefore` and `windowAfter` as `P0D`. The limit applies to each `originDestinationInformation` entry. See [Search window](endpoints/low_fare_search.html#search-window).
+- A request over the limit returns 422 with error code `"15"` (Invalid date) and is not sent to HHR. See [Lowfare Search Error Message](endpoints/low_fare_search.html#lowfare-search-error-message).
+- GO7 no longer resends a low fare search to HHR when HHR is slow or times out.
+
 ### 2026-11-30
 
 #### Return HHR ticket QR code in OTA responses
